@@ -19,6 +19,8 @@
 | `figures/` | `tools/export_figures.js` | the same graphs as SVG images |
 | `error_analysis.csv` | `tools/error_analysis.py` | mistake counts per model |
 | `error_examples_<model>.md` | same | sample mistakes with full sentences |
+| `test_by_type.csv` | `tools/report_extras.py` | untrained and fine-tuned precision, recall, F1 by type |
+| `test_cost.csv` | same | tokens per test sentence and inference time |
 
 **Other:** `stage1_data_analysis.txt` is the printed output of `src/data_analysis.py`.
 

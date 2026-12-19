@@ -1,0 +1,4 @@
+model,sentences,tokens_per_sentence,tokens_per_word,seconds_untrained_no_examples,seconds_untrained_6_examples,seconds_fine_tuned
+qwen3-1.7b,864,102.7,4.46,505.0,738.2,580.7
+gemma-3-1b-it,864,29.0,1.26,327.5,463.6,391.4
+smollm2-1.7b-instruct,864,121.9,5.3,825.0,1323.5,518.0

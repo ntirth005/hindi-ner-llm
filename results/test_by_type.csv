@@ -1,0 +1,37 @@
+model,system,type,precision,recall,f1,f1_lo,f1_hi
+qwen3-1.7b,"untrained, no examples",PER,0.595,0.32,0.416,0.363,0.472
+qwen3-1.7b,"untrained, no examples",ORG,0.642,0.232,0.341,0.279,0.402
+qwen3-1.7b,"untrained, no examples",LOC,0.291,0.347,0.316,0.263,0.367
+qwen3-1.7b,"untrained, no examples",overall,0.436,0.305,0.359,0.326,0.394
+qwen3-1.7b,"untrained, 6 examples",PER,0.705,0.6,0.648,0.606,0.691
+qwen3-1.7b,"untrained, 6 examples",ORG,0.688,0.373,0.484,0.431,0.537
+qwen3-1.7b,"untrained, 6 examples",LOC,0.378,0.564,0.452,0.404,0.503
+qwen3-1.7b,"untrained, 6 examples",overall,0.542,0.527,0.534,0.506,0.564
+qwen3-1.7b,fine-tuned,PER,0.799,0.842,0.82,0.776,0.861
+qwen3-1.7b,fine-tuned,ORG,0.7,0.794,0.744,0.707,0.779
+qwen3-1.7b,fine-tuned,LOC,0.799,0.842,0.82,0.784,0.852
+qwen3-1.7b,fine-tuned,overall,0.771,0.829,0.799,0.775,0.821
+gemma-3-1b-it,"untrained, no examples",PER,0.0,0.0,0.0,0.0,0.0
+gemma-3-1b-it,"untrained, no examples",ORG,0.0,0.0,0.0,0.0,0.0
+gemma-3-1b-it,"untrained, no examples",LOC,0.0,0.0,0.0,0.0,0.0
+gemma-3-1b-it,"untrained, no examples",overall,0.0,0.0,0.0,0.0,0.0
+gemma-3-1b-it,"untrained, 6 examples",PER,0.515,0.451,0.481,0.431,0.528
+gemma-3-1b-it,"untrained, 6 examples",ORG,0.427,0.28,0.338,0.291,0.383
+gemma-3-1b-it,"untrained, 6 examples",LOC,0.478,0.305,0.372,0.324,0.42
+gemma-3-1b-it,"untrained, 6 examples",overall,0.484,0.358,0.411,0.381,0.44
+gemma-3-1b-it,fine-tuned,PER,0.79,0.839,0.814,0.778,0.846
+gemma-3-1b-it,fine-tuned,ORG,0.636,0.731,0.68,0.638,0.721
+gemma-3-1b-it,fine-tuned,LOC,0.789,0.796,0.793,0.758,0.824
+gemma-3-1b-it,fine-tuned,overall,0.745,0.796,0.77,0.746,0.792
+smollm2-1.7b-instruct,"untrained, no examples",PER,0.158,0.125,0.14,0.111,0.173
+smollm2-1.7b-instruct,"untrained, no examples",ORG,0.065,0.133,0.088,0.064,0.115
+smollm2-1.7b-instruct,"untrained, no examples",LOC,0.149,0.169,0.159,0.118,0.199
+smollm2-1.7b-instruct,"untrained, no examples",overall,0.114,0.142,0.126,0.107,0.146
+smollm2-1.7b-instruct,"untrained, 6 examples",PER,0.22,0.203,0.211,0.177,0.245
+smollm2-1.7b-instruct,"untrained, 6 examples",ORG,0.117,0.27,0.163,0.131,0.197
+smollm2-1.7b-instruct,"untrained, 6 examples",LOC,0.316,0.257,0.284,0.233,0.332
+smollm2-1.7b-instruct,"untrained, 6 examples",overall,0.188,0.238,0.21,0.187,0.232
+smollm2-1.7b-instruct,fine-tuned,PER,0.78,0.777,0.779,0.736,0.821
+smollm2-1.7b-instruct,fine-tuned,ORG,0.618,0.701,0.657,0.616,0.697
+smollm2-1.7b-instruct,fine-tuned,LOC,0.738,0.777,0.757,0.72,0.791
+smollm2-1.7b-instruct,fine-tuned,overall,0.719,0.756,0.737,0.711,0.763
