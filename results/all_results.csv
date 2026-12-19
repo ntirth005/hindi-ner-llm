@@ -1,0 +1,57 @@
+source,model,system,split,n,f1,ci_lo,ci_hi,precision,recall,f1_per,f1_org,f1_loc,invalid_pct,sec_per_sentence,train_min,note
+notebook 01,Qwen3-1.7B,untrained-6-shot,validation-300-bakeoff,300,0.507,,,,,,,,10.3,,,
+notebook 01,Qwen3-1.7B,untrained-zero-shot,validation-300-bakeoff,300,0.276,,,,,,,,,,,
+notebook 01,Gemma-3-1b,untrained-6-shot,validation-300-bakeoff,300,0.391,,,,,,,,32.0,,,
+notebook 01,Gemma-3-1b,untrained-zero-shot,validation-300-bakeoff,300,0.0,,,,,,,,,,,
+notebook 01,Qwen3-0.6B,untrained-6-shot,validation-300-bakeoff,300,0.388,,,,,,,,8.3,,,
+notebook 01,Qwen3-0.6B,untrained-zero-shot,validation-300-bakeoff,300,0.066,,,,,,,,,,,
+notebook 01,Llama-3.2-1B-Instruct,untrained-6-shot,validation-300-bakeoff,300,0.383,,,,,,,,10.3,,,
+notebook 01,Llama-3.2-1B-Instruct,untrained-zero-shot,validation-300-bakeoff,300,0.155,,,,,,,,,,,
+notebook 01,Qwen2.5-1.5B-Instruct,untrained-6-shot,validation-300-bakeoff,300,0.378,,,,,,,,6.7,,,
+notebook 01,Qwen2.5-1.5B-Instruct,untrained-zero-shot,validation-300-bakeoff,300,0.195,,,,,,,,,,,
+notebook 01,SmolLM2-1.7B,untrained-6-shot,validation-300-bakeoff,300,0.228,,,,,,,,30.3,,,
+notebook 01,SmolLM2-1.7B,untrained-zero-shot,validation-300-bakeoff,300,0.152,,,,,,,,,,,
+notebook 01,LFM2-1.2B,untrained-6-shot,validation-300-bakeoff,300,0.052,,,,,,,,76.0,,,
+notebook 01,LFM2-1.2B,untrained-zero-shot,validation-300-bakeoff,300,0.008,,,,,,,,,,,
+notebook 03,Qwen3-1.7B,lr-sweep-1e-4,validation-300,300,0.639,,,0.643,0.635,0.73,0.534,0.665,0.7,,38.4,"5k rows, lr 1e-4, validation loss 0.0683"
+notebook 03,Qwen3-1.7B,lr-sweep-2e-4,validation-300,300,0.653,,,0.654,0.652,0.738,0.551,0.679,0.7,,34.5,"5k rows, lr 2e-4, validation loss 0.0645"
+notebook 03,Qwen3-1.7B,lr-sweep-5e-4,validation-300,300,0.676,,,0.678,0.674,0.749,0.577,0.709,1.0,,34.5,"5k rows, lr 5e-4, validation loss 0.0632"
+notebook 03,Qwen3-1.7B,fine-tuned-5k,validation-300,300,0.676,,,0.678,0.674,0.749,0.577,0.709,1.0,,34.5,"lr 5e-4, default settings"
+notebook 03,Qwen3-1.7B,lr-sweep-1e-3,validation-300,300,0.673,,,0.671,0.675,0.732,0.574,0.722,1.0,,34.5,"5k rows, lr 1e-3, validation loss 0.0634"
+notebook 03,Qwen3-1.7B,fine-tuned-5k-rank64,validation-300,300,0.663,,,0.649,0.678,0.734,0.566,0.702,0.7,,35.3,"lr 5e-4, rank64"
+notebook 03,Qwen3-1.7B,fine-tuned-5k-batch8,validation-300,300,0.685,,,0.688,0.683,0.752,0.592,0.721,1.0,,44.5,"lr 5e-4, batch8"
+notebook 03,Qwen3-1.7B,fine-tuned-5k-dropout10,validation-300,300,0.679,,,0.675,0.683,0.745,0.59,0.709,0.7,,34.5,"lr 5e-4, dropout10"
+notebook 03,Gemma-3-1b,lr-sweep-1e-4,validation-300,300,0.596,,,0.578,0.614,0.65,0.481,0.672,0.3,,43.2,"5k rows, lr 1e-4, validation loss 0.1461"
+notebook 03,Gemma-3-1b,lr-sweep-2e-4,validation-300,300,0.613,,,0.588,0.639,0.655,0.495,0.701,0.7,,50.0,"5k rows, lr 2e-4, validation loss 0.1370"
+notebook 03,Gemma-3-1b,lr-sweep-5e-4,validation-300,300,0.649,,,0.624,0.675,0.693,0.528,0.731,0.7,,49.9,"5k rows, lr 5e-4, validation loss 0.1292"
+notebook 03,Gemma-3-1b,fine-tuned-5k,validation-300,300,0.649,,,0.624,0.675,0.693,0.528,0.731,0.7,,49.9,"lr 5e-4, default settings"
+notebook 03,Gemma-3-1b,lr-sweep-1e-3,validation-300,300,0.635,,,0.606,0.667,0.662,0.529,0.719,0.3,,47.3,"5k rows, lr 1e-3, validation loss 0.1386"
+notebook 03,Gemma-3-1b,fine-tuned-5k-rank64,validation-300,300,0.634,,,0.61,0.659,0.673,0.519,0.719,0.0,,51.8,"lr 5e-4, rank64"
+notebook 03,Gemma-3-1b,fine-tuned-5k-batch8,validation-300,300,0.649,,,0.619,0.681,0.701,0.541,0.717,0.3,,50.7,"lr 5e-4, batch8"
+notebook 03,Gemma-3-1b,fine-tuned-5k-dropout10,validation-300,300,0.635,,,0.607,0.665,0.688,0.517,0.71,0.3,,50.0,"lr 5e-4, dropout10"
+notebook 03,SmolLM2-1.7B,lr-sweep-1e-4,validation-300,300,0.481,,,0.471,0.491,0.523,0.357,0.578,1.3,,40.2,"5k rows, lr 1e-4, validation loss 0.0910"
+notebook 03,SmolLM2-1.7B,lr-sweep-2e-4,validation-300,300,0.524,,,0.526,0.522,0.563,0.41,0.608,1.3,,35.3,"5k rows, lr 2e-4, validation loss 0.0831"
+notebook 03,SmolLM2-1.7B,lr-sweep-5e-4,validation-300,300,0.544,,,0.531,0.558,0.597,0.45,0.6,1.0,,35.3,"5k rows, lr 5e-4, validation loss 0.0771"
+notebook 03,SmolLM2-1.7B,fine-tuned-5k,validation-300,300,0.544,,,0.531,0.558,0.597,0.45,0.6,1.0,,35.3,"lr 5e-4, default settings"
+notebook 03,SmolLM2-1.7B,lr-sweep-1e-3,validation-300,300,0.541,,,0.54,0.542,0.554,0.441,0.638,1.3,,35.2,"5k rows, lr 1e-3, validation loss 0.0754"
+notebook 03,SmolLM2-1.7B,fine-tuned-5k-rank64,validation-300,300,0.559,,,0.547,0.571,0.604,0.466,0.623,0.7,,36.2,"lr 5e-4, rank64"
+notebook 03,SmolLM2-1.7B,fine-tuned-5k-batch8,validation-300,300,0.565,,,0.571,0.559,0.614,0.468,0.628,1.7,,46.5,"lr 5e-4, batch8"
+notebook 03,SmolLM2-1.7B,fine-tuned-5k-dropout10,validation-300,300,0.537,,,0.525,0.549,0.581,0.45,0.59,0.7,,35.3,"lr 5e-4, dropout10"
+notebook 06,Qwen3-1.7B,untrained-zero-shot,validation-300,300,0.28,,,,,,,,19.7,,,
+notebook 06,Qwen3-1.7B,fine-tuned-30k,validation-300,300,0.701,,,0.709,0.693,0.756,0.603,0.747,1.0,,183.7,"validation loss 0.0526; 17,432,576 trainable parameters"
+notebook 06,Gemma-3-1b,untrained-zero-shot,validation-300,300,0.0,,,,,,,,100.0,,,
+notebook 06,Gemma-3-1b,fine-tuned-30k,validation-300,300,0.705,,,0.689,0.722,0.725,0.6,0.79,0.3,,230.1,"validation loss 0.1064; 13,045,760 trainable parameters"
+notebook 06,SmolLM2-1.7B,untrained-zero-shot,validation-300,300,0.138,,,,,,,,39.0,,,
+notebook 06,SmolLM2-1.7B,fine-tuned-30k,validation-300,300,0.65,,,0.66,0.641,0.712,0.564,0.685,1.7,,190.2,"validation loss 0.0586; 18,087,936 trainable parameters"
+notebook 07,Qwen3-1.7B,fine-tuned-30k,validation-2000,2000,0.74,0.724,0.755,0.729,0.752,0.79,0.633,0.796,0.2,0.72,,
+notebook 08,Qwen3-1.7B,untrained-zero-shot,test,864,0.359,0.326,0.394,0.436,0.305,0.416,0.341,0.316,17.9,0.58,,
+notebook 08,Qwen3-1.7B,untrained-6-shot,test,864,0.534,0.506,0.564,0.542,0.527,0.648,0.484,0.452,9.5,0.85,,
+notebook 08,Qwen3-1.7B,fine-tuned-30k,test,864,0.799,0.775,0.821,0.771,0.829,0.82,0.744,0.82,0.2,0.67,,
+notebook 07,Gemma-3-1b,fine-tuned-30k,validation-2000,2000,0.718,0.702,0.733,0.705,0.731,0.764,0.594,0.791,1.7,0.49,,
+notebook 08,Gemma-3-1b,untrained-zero-shot,test,864,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,99.9,0.38,,
+notebook 08,Gemma-3-1b,untrained-6-shot,test,864,0.411,0.381,0.44,0.484,0.358,0.481,0.338,0.372,33.6,0.54,,
+notebook 08,Gemma-3-1b,fine-tuned-30k,test,864,0.77,0.746,0.792,0.745,0.796,0.814,0.68,0.793,1.9,0.45,,
+notebook 07,SmolLM2-1.7B,fine-tuned-30k,validation-2000,2000,0.684,0.667,0.701,0.677,0.692,0.726,0.572,0.753,0.4,0.64,,
+notebook 08,SmolLM2-1.7B,untrained-zero-shot,test,864,0.126,0.107,0.146,0.114,0.142,0.14,0.088,0.159,41.6,0.95,,
+notebook 08,SmolLM2-1.7B,untrained-6-shot,test,864,0.21,0.187,0.232,0.188,0.238,0.211,0.163,0.284,35.2,1.53,,
+notebook 08,SmolLM2-1.7B,fine-tuned-30k,test,864,0.737,0.711,0.763,0.719,0.756,0.779,0.657,0.757,0.7,0.6,,

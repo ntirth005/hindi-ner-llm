@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hindi-ner-llm"
+version = "0.1.0"
+description = "Hindi named-entity recognition (PER, ORG, LOC) as strict JSON extraction with LoRA-tuned language models under 2B parameters"
+readme = "README.md"
+requires-python = ">=3.10"
+# Enough to rebuild the tables and figures (tools/) and run the scorer tests. Versions are left open: the Kaggle images were not pinned.
+dependencies = [
+    "numpy",
+    "huggingface_hub",
+]
+
+[project.optional-dependencies]
+# rebuild data/processed/ from the raw archive (src/data_analysis.py, src/data_prep.py)
+data = ["pandas"]
+# train and score models on a GPU (src/train_lora.py, src/bakeoff.py, src/eval_adapter.py when generating)
+train = ["torch", "transformers", "peft", "accelerate"]
+all = ["hindi-ner-llm[data,train]"]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+py-modules = ["bakeoff", "data_analysis", "data_prep", "data_rules", "eval_adapter", "gpu_pool", "hindi_ner", "publish_dataset", "run_job", "train_lora"]

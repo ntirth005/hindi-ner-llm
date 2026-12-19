@@ -1,0 +1,100 @@
+
+====================================================================================================
+1. Row counts, empty rows, unexpected tags (task sheet: train 985,787 / val 13,460 / test 867)
+====================================================================================================
+test       rows=     867 empty_rows=3 unexpected_tags=none
+validation rows=  13,460 empty_rows=0 unexpected_tags=none
+train      rows= 985,787 empty_rows=0 unexpected_tags=none
+
+====================================================================================================
+2. Hub parquet branch vs raw zip (row by row)
+====================================================================================================
+test       identical sentences 867/867 | identical tags 867/867
+validation identical sentences 13,460/13,460 | identical tags 13,460/13,460
+train      identical sentences 985,787/985,787 | identical tags 985,787/985,787
+
+====================================================================================================
+3. Duplicates within splits and overlap across splits
+====================================================================================================
+within train      [exact] rows= 985,787 unique= 963,174 extra_copies= 22,613 (2.29%)
+within train      [alnum] rows= 985,787 unique= 926,030 extra_copies= 59,757 (6.06%)
+within validation [exact] rows=  13,460 unique=  13,455 extra_copies=      5 (0.04%)
+within validation [alnum] rows=  13,460 unique=  13,447 extra_copies=     13 (0.10%)
+within test       [exact] rows=     867 unique=     864 extra_copies=      3 (0.35%)
+within test       [alnum] rows=     867 unique=     862 extra_copies=      5 (0.58%)
+validation rows also in test       [exact]:     357 (2.65%)
+validation rows also in test       [alnum]:     359 (2.67%)
+     train rows also in test       [exact]:      20 (0.00%)
+     train rows also in test       [alnum]:      47 (0.00%)
+     train rows also in validation [exact]:     690 (0.07%)
+     train rows also in validation [alnum]:   1,921 (0.19%)
+validation shared-with-test rows=357 | machine tags identical to the human tags: 200 (56.0%)
+train      shared-with-test rows=20 | machine tags identical to the human tags: 7 (35.0%)
+
+====================================================================================================
+4. Label statistics per split (empty rows excluded)
+====================================================================================================
+                       test  validation      train
+rows                 864.00    13460.00  985787.00
+avg_tokens            23.00       22.60      22.30
+rows_with_entity_%    86.00       90.40      90.40
+entities/row           2.23        2.27       2.22
+PER_%                 41.00       34.60      35.10
+ORG_%                 27.20       32.00      31.50
+LOC_%                 31.80       33.40      33.40
+avg_ent_len            1.75        1.79       1.79
+ent_len>=6_%           0.47        2.08       2.09
+orphan_I_per_1k_ent    3.60        2.40       2.50
+
+====================================================================================================
+5. Rule firing rate: % of rows (test = human labels = false-positive floor; n=864 so rates are coarse)
+====================================================================================================
+                    test  validation  train  train/test  train_rows
+long_span>=6        1.04        4.15   4.10         3.9       40386
+long_span_typed     0.00        2.00   1.94         NaN       19153
+punct_inside_span   1.39        2.12   2.20         1.6       21653
+honorific_in_span   0.35        1.37   1.45         4.1       14271
+title_only_PER      0.00        0.12   0.15         NaN        1457
+pronoun_or_adverb   0.12        0.30   0.27         2.3        2622
+glued_postposition  4.98        4.81   4.67         0.9       46043
+sent_too_short<4    3.36        2.02   1.92         0.6       18955
+sent_too_long>60    1.39        1.78   1.60         1.2       15775
+entity_density>0.6  1.27        3.23   3.28         2.6       32382
+giant_token>30      0.00        0.00   0.01         NaN          61
+
+====================================================================================================
+6. Honorific convention directly before a person name (excluded from span | included in span)
+====================================================================================================
+test       excluded=    23 included=     3 -> 11.5% included
+validation excluded=   642 included=   186 -> 22.5% included
+train      excluded=44,716 included=14,573 -> 24.6% included
+
+====================================================================================================
+7. Entity length by type: % of that type's entities with length >= L (test=human | train=machine)
+====================================================================================================
+type  L  test n  test % |  train %  ratio
+ PER  4      21    2.66 |     4.30    1.6
+ PER  5       7    0.89 |     2.48    2.8
+ PER  6       0    0.00 |     1.28    nan
+ PER  7       0    0.00 |     0.83    nan
+ PER  8       0    0.00 |     0.55    nan
+ PER  9       0    0.00 |     0.34    nan
+ ORG  4      58   11.05 |    15.61    1.4
+ ORG  5      19    3.62 |     8.58    2.4
+ ORG  6       8    1.52 |     4.64    3.0
+ ORG  7       4    0.76 |     2.79    3.7
+ ORG  8       2    0.38 |     1.90    5.0
+ ORG  9       0    0.00 |     1.37    nan
+ LOC  4      12    1.95 |     1.74    0.9
+ LOC  5       2    0.33 |     0.87    2.7
+ LOC  6       1    0.16 |     0.53    3.3
+ LOC  7       1    0.16 |     0.33    2.1
+ LOC  8       0    0.00 |     0.24    nan
+ LOC  9       0    0.00 |     0.19    nan
+
+====================================================================================================
+8. Final rule set: DROP rows = long_span_typed | title_only_PER ; FIX = honorific strip, pronoun/adverb -> O
+====================================================================================================
+test       rows=     864 DROP=      0 (0.00%) FIX-only=     4 (0.46%) per-rule={'pronoun_or_adverb': 1, 'honorific_in_span': 3}
+validation rows=  13,460 DROP=    285 (2.12%) FIX-only=   215 (1.60%) per-rule={'long_span_typed': 269, 'honorific_in_span': 185, 'title_only_PER': 16, 'pronoun_or_adverb': 40}
+train      rows= 985,787 DROP= 20,571 (2.09%) FIX-only=16,123 (1.64%) per-rule={'honorific_in_span': 14271, 'long_span_typed': 19153, 'pronoun_or_adverb': 2622, 'title_only_PER': 1457}

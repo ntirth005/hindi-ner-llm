@@ -1,0 +1,67 @@
+{
+  "source": "ai4bharat/naamapadam",
+  "source_revision": "9d4f21ac57d11ed4f9ea64854fdc9f5618e61acc",
+  "seed": 0,
+  "sizes": {
+    "main": 30000,
+    "pilot": 5000,
+    "loss_candidates": 40000
+  },
+  "validation_clean": {
+    "rows_in": 13460,
+    "removed_empty": 0,
+    "removed_in_test": 359,
+    "removed_duplicate": 13,
+    "rows_out": 13088
+  },
+  "train": {
+    "rows_in": 985787,
+    "removed_empty": 0,
+    "removed_in_test": 47,
+    "removed_in_validation": 1875,
+    "removed_duplicate": 59420,
+    "pool_none": 924445,
+    "rules_drop_rows_total": 19201,
+    "rules_drop_hits_per_rule": {
+      "long_span_typed": 17861,
+      "title_only_PER": 1377
+    },
+    "rules_fix_rows_per_rule": {
+      "honorific_in_span": 12060,
+      "pronoun_or_adverb": 2372
+    },
+    "pool_rules": 905244
+  },
+  "files": {
+    "train_rules_30k.jsonl": {
+      "sha256": "a6e19855bfe6608753334a42cdda028e272acf67a3a9fc68d42228e886cd80d4",
+      "rows": 30000,
+      "rows_without_entities_%": 10.16,
+      "entities": 64828
+    },
+    "train_none_30k.jsonl": {
+      "sha256": "0c7bd0f48421aef48ab78643971cf8ab56366947e9dbf352e54c0de2678ba79f",
+      "rows": 30000,
+      "rows_without_entities_%": 10.0,
+      "entities": 66915
+    },
+    "train_loss_candidates_40k.jsonl": {
+      "sha256": "9407cd2f8b6d0b680e84e9797f5cc1d5870d2e7e68cf31aaedc91d316797eb45",
+      "rows": 40000,
+      "rows_without_entities_%": 10.05,
+      "entities": 88187
+    },
+    "train_pilot_5k.jsonl": {
+      "sha256": "c7fb5671e0f5ff41f71c374c1e2ee2a59d1bc70f11f128cd219278dd5acceca4",
+      "rows": 5000,
+      "rows_without_entities_%": 10.56,
+      "entities": 10672
+    },
+    "validation_clean.jsonl": {
+      "sha256": "23b4a78647bd5a0686aec8cce162d057eebab7526c73e4914f96c5673c18c8bf",
+      "rows": 13088,
+      "rows_without_entities_%": 9.57,
+      "entities": 29746
+    }
+  }
+}

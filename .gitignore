@@ -1,0 +1,22 @@
+# Local interview prep notes (excluded from GitHub)
+BAKEOFF_INTERVIEW_QA.md
+
+# Python / Jupyter caches
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Local tool settings and run output
+.claude/settings.local.json
+runs/
+
+# Training data is rebuilt by src/data_prep.py (about 40 s); the card and stats stay in the repo
+data/processed/*.jsonl
+.pytest_cache/
+
+# Papers and large raw run outputs: re-download with `python3 tools/fetch_raw.py`
+*.pdf
+results/raw/
+
+# Raw dataset unpacked by data prep (includes the test split)
+raw_naamapadam/
