@@ -21,6 +21,8 @@ LOSS = [{"model": r["model"], "kind": r["kind"], "step": float(r["step"]), "loss
         for r in csv.DictReader(open(RES / "loss_curves.csv", encoding="utf-8"))]
 PAIRED = {r["a"]: float(r["diff"]) for r in csv.DictReader(open(RES / "paired_differences.csv", encoding="utf-8")) if r["kind"] == "fine-tuned minus untrained (6 examples)"}
 
+ERR = [dict(r) for r in csv.DictReader(open(RES / "error_analysis.csv", encoding="utf-8")) if r["kind"] in ("gold", "pred")]
+
 TEMPLATE = r"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hindi NER with small language models: results</title>
@@ -62,6 +64,7 @@ border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.45;max-width:260
 <script>
 const D=__DATA__;
 const LOSS=__LOSS__;
+const ERR=__ERR__;     // error counts per model from results/error_analysis.csv (tools/error_analysis.py)
 const PAIRED=__PAIRED__;   // paired-bootstrap gains (fine-tuned minus the 6-example baseline) from results/paired_differences.csv
 const MODELS=[{name:"Qwen3-1.7B",c:"var(--s1)"},{name:"Gemma-3-1b",c:"var(--s2)"},{name:"SmolLM2-1.7B",c:"var(--s3)"}];
 const find=(m,sys,split)=>{const r=D.find(r=>r.model===m&&r.system===sys&&r.split===split);if(!r)throw new Error("missing row "+[m,sys,split]);return r};
@@ -90,7 +93,7 @@ function grouped(o){const n=o.groups.length,band=PW/n,bw=24,gap=8,cl=3*bw+2*gap,
         s+=`<line class="whisk" x1="${cx}" x2="${cx}" y1="${a}" y2="${b}"/><line class="whisk" x1="${cx-4}" x2="${cx+4}" y1="${a}" y2="${a}"/><line class="whisk" x1="${cx-4}" x2="${cx+4}" y1="${b}" y2="${b}"/>`}
       if(o.labelGroups.includes(i)){const top=g.hi?y(g.hi[j]):y(v);s+=`<text class="val" x="${cx}" y="${top-6}" text-anchor="middle">${o.fmt(v)}</text>`}
       s+=hit(x-gap/2,T,bw+gap,PH,g.tips[j])});
-    s+=`<text class="cat" x="${L+band*i+band/2}" y="${T+PH+22}" text-anchor="middle">${g.label}</text>`});
+    g.label.split("\n").forEach((part,k)=>{s+=`<text class="cat" x="${L+band*i+band/2}" y="${T+PH+20+k*15}" text-anchor="middle">${part}</text>`})});
   return s}
 
 // A. untrained vs fine-tuned on the test set
@@ -176,6 +179,25 @@ function grouped(o){const n=o.groups.length,band=PW/n,bw=24,gap=8,cl=3*bw+2*gap,
   card("Validation loss fell steadily and never turned upward",`Loss on 500 validation rows, checked every 200 steps; each model is shown relative to its own first check (step 200) because loss levels are not comparable across tokenizers. At the end it stood at ${MODELS.map((m,j)=>m.name+" "+ends[j]).join(", ")} of the first value.`,s,
     table(["Step",...MODELS.map(m=>m.name+" (loss)")],series[0].map((r,i)=>[r.step,...series.map(p=>p[i].loss.toFixed(4))])))})();
 
+// I. precision and recall by type (test)
+(function(){const ty=[["per","Person"],["org","Organisation"],["loc","Place"]];const groups=[];
+  for(const [k,label] of ty)for(const [m,mn] of [["p","precision"],["r","recall"]]){const rs=MODELS.map(x=>find(x.name,"fine-tuned-30k","test"));
+    groups.push({label:`${label}\n${mn}`,vals:rs.map(q=>q[m+"_"+k]),tips:rs.map(q=>`<b>${q.model}</b><br>${label} ${mn}<br>${f3(q[m+"_"+k])}`)})}
+  card("Recall is usually higher than precision, most clearly for organisations","Fine-tuned models, test set. Precision: of the names the model gave, how many were right. Recall: of the real names, how many the model found.",
+    grouped({groups,yMax:1,ticks:[0,.2,.4,.6,.8,1],tfmt:v=>v.toFixed(1),ytitle:"Score",labelGroups:[2,3],fmt:f3}),
+    table(["Type and measure",...MODELS.map(m=>m.name)],groups.map(g=>[g.label,...g.vals.map(f3)])))})();
+
+// J. what kinds of mistakes (test): counts of names
+(function(){const key={"Qwen3-1.7B":"qwen3-1.7b","Gemma-3-1b":"gemma-3-1b-it","SmolLM2-1.7B":"smollm2-1.7b-instruct"};
+  const n=(mdl,kind,outs)=>ERR.filter(e=>e.model===key[mdl]&&e.kind===kind&&outs.includes(e.outcome)).reduce((a,e)=>a+Number(e.count),0);
+  const cats=[["Wrong edges\n(long or short)","gold",["boundary_same_type","boundary_other_type"],"Gold names found, but with different words"],["Missed\ncompletely","gold",["missed"],"Gold names with nothing like them in the answer"],
+    ["Cut-off or\ninvalid answer","gold",["invalid_output"],"Gold names lost because the whole answer was not valid JSON"],["Right words,\nwrong type","gold",["wrong_type"],"Same text, different type"],["Invented\nextra names","pred",["spurious"],"Names in the answer with nothing like them in the gold"]];
+  const groups=cats.map(([label,kind,outs,desc])=>{const v=MODELS.map(m=>n(m.name,kind,outs));return{label,vals:v,tips:MODELS.map((m,j)=>`<b>${m.name}</b><br>${label}: ${v[j]} names<br>${desc}`)}});
+  const mx=Math.max(...groups.flatMap(g=>g.vals)),yMax=Math.ceil(mx/50)*50;
+  card("Most mistakes are wrong edges, missed names and invented names; wrong type is rare",`Test set, number of names in each kind of mistake (1,929 real names in total). Classes are counted separately, so the bars are not parts of one total.`,
+    grouped({groups,yMax,ticks:Array.from({length:yMax/100+1},(_,i)=>i*100),ytitle:"Number of names",labelGroups:[0,1,2,3,4],fmt:v=>String(v)}),
+    table(["Kind of mistake",...MODELS.map(m=>m.name)],groups.map(g=>[g.label,...g.vals])))})();
+
 // tooltip (mouse and keyboard)
 const tip=document.getElementById("tip");
 function showTip(html,x,y){tip.innerHTML=html;tip.style.display="block";const w=tip.offsetWidth,h=tip.offsetHeight;let nx=x+14,ny=y-h-10;
@@ -187,5 +209,5 @@ document.addEventListener("focusout",hideTip);
 </script></body></html>
 """
 out = RES / "graphs.html"
-out.write_text(TEMPLATE.replace("__DATA__", json.dumps(rows, ensure_ascii=False)).replace("__LOSS__", json.dumps(LOSS)).replace("__PAIRED__", json.dumps(PAIRED)), encoding="utf-8")
+out.write_text(TEMPLATE.replace("__DATA__", json.dumps(rows, ensure_ascii=False)).replace("__LOSS__", json.dumps(LOSS)).replace("__PAIRED__", json.dumps(PAIRED)).replace("__ERR__", json.dumps(ERR)), encoding="utf-8")
 print(f"wrote {out} ({len(rows)} data rows)")

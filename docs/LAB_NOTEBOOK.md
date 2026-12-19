@@ -2,7 +2,7 @@
 
 Started 2026-12-16. Written as we go, one stage at a time. Each stage has the same shape:
 **Question -> Prediction (written BEFORE running) -> Method -> Result -> Decision -> Surprises / open questions.**
-Failed and abandoned things stay in. This file becomes the base of the final README.
+Failed and abandoned things stay in. The final report is `README.md`; this file is the working log behind it.
 
 Ground rule: test sentences are never used to train, tune, pick a checkpoint, or pick a model.
 Model and recipe choices are made on validation only. Test is scored once per final system.
@@ -76,7 +76,6 @@ the rules live in `src/data_rules.py` with unit tests in `tests/`. Source of tru
 **Question (RQ2).** What kinds of label error does alignment projection create, and how common are they?
 
 **Prediction (written before looking).** Boundary errors most common, then type confusion, then missed/hallucinated entities; real duplicates across splits.
-*Yours: (fill in).*
 
 ### 1a. Data integrity and discrepancies with what we were told
 | Check | Result |
@@ -142,7 +141,7 @@ Training pool = train minus: exact duplicate sentences, sentences found in valid
 ### Open / next
 1. Read the dataset card against the data (task requirement, not done yet).
 2. Hand-label ~100 validation sentences for an independent noise estimate and rule-precision check.
-3. Data-prep notebook: build, count each rule, and publish the processed set with a card.
+3. ~~Build the processed set, count each rule, publish with a card.~~ Done in Stage 2b (`src/data_prep.py`).
 4. Row-level difference analysis on the 157 shared val/test sentences whose tags disagree (report only; no tuning).
 
 ---
@@ -152,16 +151,11 @@ Training pool = train minus: exact duplicate sentences, sentences found in valid
 **Question (RQ1).** Which eligible model is best at few-shot Hindi NER-as-JSON, and does tokenizer cost explain it?
 
 **Predictions.**
-- Mine: Llama-3.2-1B and Qwen3 will lead zero/few-shot on JSON validity; Gemma-3-1b will be the weak one on Hindi despite its tokenizer; SmolLM2 and LFM2 will be worst. Tokenizer efficiency will NOT be a good predictor of F1 at this size.
-- Yours: _(fill in)_
+- First prediction: Llama-3.2-1B and Qwen3 will lead zero/few-shot on JSON validity; Gemma-3-1b will be the weak one on Hindi despite its tokenizer; SmolLM2 and LFM2 will be worst. Tokenizer efficiency will NOT be a good predictor of F1 at this size.
 - Update after the research pass (`docs/RESEARCH_BRIEF.md`, Q5): published multilingual benchmarks put the Qwen family clearly ahead at this size (MMMLU base: Qwen3-1.7B 63.3, Qwen2.5-1.5B 60.3, Qwen3-0.6B 50.2, Gemma-3-1B 26.6); Llama-3.2-1B is the only model with a Hindi-specific number (Hindi MMLU 33.5, near chance). Revised prediction: Qwen2.5-1.5B leads among eligible models; Gemma-3-1B last of the four finalists. None of these benchmarks is NER, so this can still be wrong.
 
 **Method.** 300 validation sentences (not in test, unique, seeded), 5 few-shot examples from a train shard (excluding any sentence that is in test or the eval sample), greedy decoding, one prompt, one scorer. Strict scoring: output must be exactly the JSON schema; invalid = empty prediction.
 Ranking columns: few-shot strict F1, zero-shot F1, per-type F1, invalid-JSON rate, tokens/word, seconds/sentence, peak GPU memory.
-
-**Result / Decision.** _(to be filled)_
-
----
 
 **Result (300 validation sentences, machine-labelled; strict exact match; 6 hand-written few-shot examples).**
 
@@ -215,18 +209,18 @@ Training code (`src/train_lora.py`) + notebooks 03 and 06 (04 and 05 are archive
 Verified: the label mask covers exactly the answer + end-of-turn token; validation loss is logged and the best checkpoint is chosen on it; adapter, metrics and model card are written; per-row answer losses compute (loss-filter arm).
 Not verifiable on CPU: fp16 mixed precision, GPU memory, real throughput.
 
-## Stage 3 - LoRA pilot on 3 models (done on Kaggle, except the 1e-3 check)
+## Stage 3 - LoRA pilot on 3 models (done on Kaggle)
 
 **Question (RQ1, continued).** After training on 5k rows, which model is best, and which settings suit each?
 
-**Prediction (written BEFORE running).** *Yours: (fill in).*
+**Prediction.** None was written down for this stage.
 
 **Change of plan after the bake-off.** The pilot models became Qwen3-1.7B, Gemma-3-1b-it and **SmolLM2-1.7B** (instead of Llama-3.2-1B): SmolLM2 has Qwen's size but a weak start (few-shot F1 0.228, 30% invalid JSON), which makes it a good test of how much training can fix. Each model is scored on the same 300 validation sentences before and after training.
 
 **Method.** 5k rows (`train_pilot_5k`), 1 epoch, LoRA r=16 / alpha=32 / dropout 0.05, effective batch 16, `max_len` raised from 512 to 1024 (512 dropped ~2% of rows but ~8-9% of entities for Qwen). Step 1: learning rates 1e-4, 2e-4, 5e-4 per model. Step 2: at each model's best rate, one change at a time (rank 64, batch 8, dropout 0.1). A change counts only if it beats the default by more than 0.02 F1 (noise on 300 sentences).
 
 **Result.**
-- **Learning rate:** 5e-4 won for all three models, the highest rate tried; Qwen and Gemma were more than 0.02 F1 ahead of the other rates. 1e-3 was then added to check the edge of the range (**pending**).
+- **Learning rate:** 5e-4 won for all three models, the highest rate tried; Qwen and Gemma were more than 0.02 F1 ahead of the other rates. 1e-3 was then added to check the edge of the range: it did not beat 5e-4 (Qwen -0.003, Gemma -0.014, SmolLM2 -0.003).
 - **Other settings at 5e-4 (validation F1):**
 
 | model | default | rank 64 | batch 8 | dropout 0.1 |
@@ -238,9 +232,9 @@ Not verifiable on CPU: fp16 mixed precision, GPU memory, real throughput.
 - Invalid JSON after training: about 1% for all three (10-32% before for the few-shot prompt).
 - Training time on 5k rows: Qwen 34.5 min, Gemma 49.9 min, SmolLM2 35.3 min (Gemma is slower: fp32, no fp16 on a T4).
 
-**Decision.** Defaults for rank, dropout and batch (no change beat noise; SmolLM2 batch 8 passed by 0.001 and costs about 30% more time, so it is not used). Learning rate 5e-4 unless the 1e-3 check beats it by more than 0.02 and keeps invalid JSON low. Next: notebook 06, all three on 30k rows.
+**Decision.** Defaults for rank, dropout and batch (no change beat noise; SmolLM2 batch 8 passed by 0.001 and costs about 30% more time, so it is not used). Learning rate 5e-4 for all three. Next: notebook 06, all three on 30k rows.
 
-**Surprises / open.** Gemma's cheap Hindi tokenizer did not make it cheaper to train. The first table (all learning-rate runs) is not copied here yet.
+**Surprises / open.** Gemma's cheap Hindi tokenizer did not make it cheaper to train. The table of all learning-rate runs is in `README.md` section 6.1 and `results/pilot_summary.csv`.
 
 ## Stage 3b - Three models on 30k rows, then a larger validation sample and the test split (done on Kaggle)
 
@@ -266,7 +260,7 @@ Paired differences (F1, 95% CI): validation Gemma - Qwen -0.022 (-0.035, -0.009)
 - Scaling (same 300 sentences): 5k -> 30k rows gave Qwen +0.025, Gemma +0.056, SmolLM2 +0.106.
 - Reference only (different system and scoring): the dataset paper reports about 83 F1 on test for an encoder trained on ~1M rows; Qwen here reached 0.799 with 30k rows.
 
-**Decision rule (written before the 2,000-sentence run).** Choose Gemma unless Qwen leads by more than 0.03 on validation. Qwen leads by 0.022, so the rule as written says Gemma. The margin was set when the 300-sentence result looked like a tie; the 2,000-sentence result shows Qwen clearly ahead. FINAL MODEL: (to be filled; if Qwen is chosen, record this deviation from the rule and its reason).
+**Decision rule (written before the 2,000-sentence run).** Choose Gemma unless Qwen leads by more than 0.03 on validation. Qwen leads by 0.022, so the rule as written says Gemma. The margin was set when the 300-sentence result looked like a tie; the 2,000-sentence result shows Qwen clearly ahead. FINAL MODEL: **Qwen3-1.7B**. This deviates from the rule. Reason: the paired validation lead (0.022, 95% interval 0.009 to 0.035) is consistent although below 0.03, and Qwen is also ahead on precision, recall, every entity type and invalid answers. The test set was not used to choose.
 
 **Limits.** Only one epoch over 30,000 of 905,000 rows, one seed, default AdamW (only the learning rate was tuned); the training loss curves were not inspected, so we do not know if more steps would help. Rule thresholds were partly informed by test-label statistics (disclosed in Stage 1). Validation labels are machine-made.
 
@@ -282,9 +276,16 @@ Same 864 real test sentences, same prompt (system prompt in `hindi_ner.SYSTEM_PR
 
 **Findings.** Fine-tuning improved every model by far more than noise. Gemma's gain over "no examples" is mostly learning the output format (99.9% of its untrained answers were invalid JSON), so the 6-example baseline is the fairer one. The model with the strongest starting point (Qwen) gained least and still finished first; SmolLM2 gained most and finished last. The untrained 6-example Qwen test score (0.534) is close to its bake-off validation score (0.507, 300 different sentences).
 
-## Stage 4 - Data experiments: filter vs unfiltered at equal size; data-size scaling (not started)
-## Stage 5 - Final training, two seeds, bootstrap CIs (not started)
-## Stage 6 - Test evaluation and error analysis (not started)
+## Stage 4 - Data experiments (partly done)
+- Filtered vs unfiltered at equal size: **not run**, so we do not know whether the cleaning rules helped.
+- Data size: only the 5k -> 30k comparison in Stage 3b.
+
+## Stage 5 - Seeds and intervals (partly done)
+- Bootstrap confidence intervals: done (Stages 3b, 3c).
+- Second seed: **not run**, so training randomness is unmeasured.
+
+## Stage 6 - Test evaluation and error analysis (done)
+Test scores are in Stages 3b and 3c. Error analysis: `docs/ERROR_ANALYSIS.md` and `README.md` section 8.6.
 
 ---
 

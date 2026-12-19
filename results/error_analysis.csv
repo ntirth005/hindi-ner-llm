@@ -1,0 +1,113 @@
+model,kind,type,outcome,count
+qwen3-1.7b,gold,LOC,boundary_other_type,11
+qwen3-1.7b,gold,LOC,boundary_same_type,36
+qwen3-1.7b,gold,LOC,correct,517
+qwen3-1.7b,gold,LOC,missed,32
+qwen3-1.7b,gold,LOC,wrong_type,18
+qwen3-1.7b,gold,ORG,boundary_other_type,12
+qwen3-1.7b,gold,ORG,boundary_same_type,33
+qwen3-1.7b,gold,ORG,correct,417
+qwen3-1.7b,gold,ORG,invalid_output,1
+qwen3-1.7b,gold,ORG,missed,45
+qwen3-1.7b,gold,ORG,wrong_type,17
+qwen3-1.7b,gold,PER,boundary_other_type,2
+qwen3-1.7b,gold,PER,boundary_same_type,65
+qwen3-1.7b,gold,PER,correct,665
+qwen3-1.7b,gold,PER,invalid_output,37
+qwen3-1.7b,gold,PER,missed,19
+qwen3-1.7b,gold,PER,wrong_type,2
+qwen3-1.7b,pred,LOC,spurious,77
+qwen3-1.7b,pred,ORG,spurious,121
+qwen3-1.7b,pred,PER,spurious,82
+qwen3-1.7b,gold_length_words,all,1 word(s): correct of total,769/899
+qwen3-1.7b,gold_length_words,all,2 word(s): correct of total,623/744
+qwen3-1.7b,gold_length_words,all,3+ word(s): correct of total,207/286
+qwen3-1.7b,boundary_direction,all,predicted shorter,81
+qwen3-1.7b,boundary_direction,all,predicted longer,74
+qwen3-1.7b,boundary_direction,all,shifted,4
+qwen3-1.7b,repeated_mention,all,gold entities lost because a repeated name was listed fewer times,21
+qwen3-1.7b,invalid_answer,all,"test-226: 19 gold entities, answer 685 characters, ends ' {""text"": ""सैम व्हि�'",1
+qwen3-1.7b,invalid_answer,all,"test-552: 19 gold entities, answer 700 characters, ends '""फैजी बू"", ""type"": ""'",1
+qwen3-1.7b,sentences,all,with at least one error,348/867
+gemma-3-1b-it,gold,LOC,boundary_other_type,13
+gemma-3-1b-it,gold,LOC,boundary_same_type,37
+gemma-3-1b-it,gold,LOC,correct,489
+gemma-3-1b-it,gold,LOC,invalid_output,5
+gemma-3-1b-it,gold,LOC,missed,51
+gemma-3-1b-it,gold,LOC,wrong_type,19
+gemma-3-1b-it,gold,ORG,boundary_other_type,10
+gemma-3-1b-it,gold,ORG,boundary_same_type,43
+gemma-3-1b-it,gold,ORG,correct,384
+gemma-3-1b-it,gold,ORG,invalid_output,7
+gemma-3-1b-it,gold,ORG,missed,66
+gemma-3-1b-it,gold,ORG,wrong_type,15
+gemma-3-1b-it,gold,PER,boundary_other_type,5
+gemma-3-1b-it,gold,PER,boundary_same_type,69
+gemma-3-1b-it,gold,PER,correct,663
+gemma-3-1b-it,gold,PER,invalid_output,13
+gemma-3-1b-it,gold,PER,missed,37
+gemma-3-1b-it,gold,PER,wrong_type,3
+gemma-3-1b-it,pred,LOC,spurious,76
+gemma-3-1b-it,pred,ORG,spurious,151
+gemma-3-1b-it,pred,PER,spurious,86
+gemma-3-1b-it,gold_length_words,all,1 word(s): correct of total,728/899
+gemma-3-1b-it,gold_length_words,all,2 word(s): correct of total,615/744
+gemma-3-1b-it,gold_length_words,all,3+ word(s): correct of total,193/286
+gemma-3-1b-it,boundary_direction,all,predicted shorter,76
+gemma-3-1b-it,boundary_direction,all,predicted longer,76
+gemma-3-1b-it,boundary_direction,all,shifted,25
+gemma-3-1b-it,repeated_mention,all,gold entities lost because a repeated name was listed fewer times,22
+gemma-3-1b-it,invalid_answer,all,"test-4: 0 gold entities, answer 22 characters, ends 'ний
+{""entities"": []}'",1
+gemma-3-1b-it,invalid_answer,all,"test-30: 1 gold entities, answer 33 characters, ends 'ी स्थिति मजबूत हुई ।'",1
+gemma-3-1b-it,invalid_answer,all,"test-82: 0 gold entities, answer 22 characters, ends 'ний
+{""entities"": []}'",1
+gemma-3-1b-it,invalid_answer,all,"test-151: 3 gold entities, answer 126 characters, ends 'ो"", ""type"": ""ORG""}]}'",1
+gemma-3-1b-it,invalid_answer,all,"test-175: 1 gold entities, answer 54 characters, ends 'ई"", ""type"": ""LOC""}]}'",1
+gemma-3-1b-it,invalid_answer,all,"test-267: 4 gold entities, answer 131 characters, ends 'ू"", ""type"": ""LOC""}]}'",1
+gemma-3-1b-it,invalid_answer,all,"test-348: 0 gold entities, answer 60 characters, ends 'कारणों में से एक है।'",1
+gemma-3-1b-it,invalid_answer,all,"test-437: 3 gold entities, answer 47 characters, ends ' सचिव बनाया गया है .'",1
+gemma-3-1b-it,invalid_answer,all,"test-446: 3 gold entities, answer 36 characters, ends 'और सीताराम भारद्वाज।'",1
+gemma-3-1b-it,invalid_answer,all,"test-513: 1 gold entities, answer 101 characters, ends 'ी"", ""type"": ""PER""}]}'",1
+gemma-3-1b-it,invalid_answer,all,"test-558: 1 gold entities, answer 60 characters, ends 'ह"", ""type"": ""PER""}]}'",1
+gemma-3-1b-it,invalid_answer,all,"test-639: 1 gold entities, answer 60 characters, ends 'l"", ""type"": ""ORG""}]}'",1
+gemma-3-1b-it,invalid_answer,all,"test-732: 2 gold entities, answer 83 characters, ends ' रैली निकाली गई थी .'",1
+gemma-3-1b-it,invalid_answer,all,"test-801: 3 gold entities, answer 128 characters, ends 'ा"", ""type"": ""LOC""}]}'",1
+gemma-3-1b-it,invalid_answer,all,"test-809: 1 gold entities, answer 57 characters, ends 'स"", ""type"": ""PER""}]}'",1
+gemma-3-1b-it,invalid_answer,all,"test-832: 1 gold entities, answer 50 characters, ends 'के घर में हो रहा था।'",1
+gemma-3-1b-it,sentences,all,with at least one error,404/867
+smollm2-1.7b-instruct,gold,LOC,boundary_other_type,11
+smollm2-1.7b-instruct,gold,LOC,boundary_same_type,45
+smollm2-1.7b-instruct,gold,LOC,correct,477
+smollm2-1.7b-instruct,gold,LOC,invalid_output,3
+smollm2-1.7b-instruct,gold,LOC,missed,54
+smollm2-1.7b-instruct,gold,LOC,wrong_type,24
+smollm2-1.7b-instruct,gold,ORG,boundary_other_type,13
+smollm2-1.7b-instruct,gold,ORG,boundary_same_type,44
+smollm2-1.7b-instruct,gold,ORG,correct,368
+smollm2-1.7b-instruct,gold,ORG,invalid_output,15
+smollm2-1.7b-instruct,gold,ORG,missed,60
+smollm2-1.7b-instruct,gold,ORG,wrong_type,25
+smollm2-1.7b-instruct,gold,PER,boundary_other_type,9
+smollm2-1.7b-instruct,gold,PER,boundary_same_type,61
+smollm2-1.7b-instruct,gold,PER,correct,614
+smollm2-1.7b-instruct,gold,PER,invalid_output,62
+smollm2-1.7b-instruct,gold,PER,missed,33
+smollm2-1.7b-instruct,gold,PER,wrong_type,11
+smollm2-1.7b-instruct,pred,LOC,spurious,94
+smollm2-1.7b-instruct,pred,ORG,spurious,150
+smollm2-1.7b-instruct,pred,PER,spurious,82
+smollm2-1.7b-instruct,gold_length_words,all,1 word(s): correct of total,711/899
+smollm2-1.7b-instruct,gold_length_words,all,2 word(s): correct of total,573/744
+smollm2-1.7b-instruct,gold_length_words,all,3+ word(s): correct of total,175/286
+smollm2-1.7b-instruct,boundary_direction,all,predicted longer,103
+smollm2-1.7b-instruct,boundary_direction,all,predicted shorter,71
+smollm2-1.7b-instruct,boundary_direction,all,shifted,9
+smollm2-1.7b-instruct,repeated_mention,all,gold entities lost because a repeated name was listed fewer times,25
+smollm2-1.7b-instruct,invalid_answer,all,"test-41: 14 gold entities, answer 528 characters, ends ' लिमिटेड"", ""type"": ""'",1
+smollm2-1.7b-instruct,invalid_answer,all,"test-92: 3 gold entities, answer 665 characters, ends 'e"": ""LOC""}, {""text"":'",1
+smollm2-1.7b-instruct,invalid_answer,all,"test-226: 19 gold entities, answer 611 characters, ends '""एंड्रयू टाई"", ""type'",1
+smollm2-1.7b-instruct,invalid_answer,all,"test-327: 15 gold entities, answer 613 characters, ends '{""text"": ""डुआने ओलिव'",1
+smollm2-1.7b-instruct,invalid_answer,all,"test-552: 19 gold entities, answer 615 characters, ends ' ""PER""}, {""text"": ""द'",1
+smollm2-1.7b-instruct,invalid_answer,all,"test-755: 10 gold entities, answer 569 characters, ends 'e"": ""PER""}, {""text"":'",1
+smollm2-1.7b-instruct,sentences,all,with at least one error,434/867

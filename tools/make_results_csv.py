@@ -32,6 +32,7 @@ A = ap.parse_args()
 RAW, OUT = pathlib.Path(A.raw), pathlib.Path(A.out)
 
 FIELDS = ["source", "model", "system", "split", "n", "f1", "ci_lo", "ci_hi", "precision", "recall", "f1_per", "f1_org", "f1_loc",
+          "p_per", "r_per", "p_org", "r_org", "p_loc", "r_loc",
           "invalid_pct", "sec_per_sentence", "train_min", "note"]
 SHORT = {"qwen3-1.7b": "Qwen3-1.7B", "gemma-3-1b-it": "Gemma-3-1b", "smollm2-1.7b-instruct": "SmolLM2-1.7B"}
 MODELS = list(SHORT)
@@ -57,7 +58,8 @@ def metrics(name):
 
 def per_type(strict):
     return dict(precision=round(strict["overall"]["precision"], 3), recall=round(strict["overall"]["recall"], 3),
-                f1_per=round(strict["PER"]["f1"], 3), f1_org=round(strict["ORG"]["f1"], 3), f1_loc=round(strict["LOC"]["f1"], 3))
+                f1_per=round(strict["PER"]["f1"], 3), f1_org=round(strict["ORG"]["f1"], 3), f1_loc=round(strict["LOC"]["f1"], 3),
+                **{f"{k}_{t.lower()}": round(strict[t][name], 3) for t in ("PER", "ORG", "LOC") for k, name in (("p", "precision"), ("r", "recall"))})
 
 
 # ---- bake-off (notebook 01), untrained, 300 validation sentences -------------------------------------------------------------------
