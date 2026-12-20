@@ -21,3 +21,6 @@ results/raw/
 # Raw dataset unpacked by data prep (includes the test split)
 raw_naamapadam/
 results/reproduced/
+
+# Personal glossary for interview preparation (not published)
+docs/GLOSSARY.md

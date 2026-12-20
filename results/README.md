@@ -1,6 +1,6 @@
 # Results folder
 
-**Inputs**: saved from Kaggle runs and kept as they came. If you rerun the notebooks, `tools/fetch_raw.py --kaggle-user` replaces the two CSV files with yours (see the main README, section 11).
+**Inputs**: saved from Kaggle runs and kept as they came. If you rerun the notebooks, `tools/fetch_raw.py --kaggle-user` replaces the two CSV files with yours (see [`docs/REPRODUCE.md`](../docs/REPRODUCE.md)).
 
 | File | From | What it holds |
 |---|---|---|

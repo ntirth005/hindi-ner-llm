@@ -1,5 +1,7 @@
 # Hindi NER (`naamapadam`) with `<2B` Language Models
 
+**Resume:** [Link](https://drive.google.com/file/d/13LK0S7fdBnV5NcWJdVg15TmpNG-sFbqg/view?usp=drive_link)
+
 Generative Hindi Named Entity Recognition (people `PER`, organisations `ORG`, places `LOC`) framed as strict JSON extraction, on [`ai4bharat/naamapadam`](https://huggingface.co/datasets/ai4bharat/naamapadam) (`hi`), using LoRA fine-tuning of open-weight models under 2 billion parameters.
 
 The model reads one Hindi sentence and must answer only with JSON:
@@ -7,9 +9,6 @@ The model reads one Hindi sentence and must answer only with JSON:
 ```json
 {"entities": [{"text": "नरेंद्र मोदी", "type": "PER"}, {"text": "दिल्ली", "type": "LOC"}]}
 ```
-
-<!-- REMOVE THIS NOTE (the next quote line) once every `TO FILL` below is done -->
-> **How to read this file.** Sections 1–12 are the write-up. Parts marked **`TO FILL`** need a result or a decision that is not in the project yet. Appendix A keeps the full model bake-off. Appendix B explains the terms in plain words. Section 14 is the live project status.
 
 ## Contents
 
@@ -22,13 +21,11 @@ The model reads one Hindi sentence and must answer only with JSON:
 7. [How results are scored](#7-how-results-are-scored)
 8. [Results in detail](#8-results-in-detail)
 9. [Choosing the final model](#9-choosing-the-final-model)
-10. [Limitations and honest caveats](#10-limitations-and-honest-caveats)
-11. [How to reproduce](#11-how-to-reproduce)
-12. [Repository layout](#12-repository-layout)
-13. [Reference points](#13-reference-points)
-14. [Project status](#14-project-status)
-- [Appendix A: Model bake-off in full](#appendix-a-model-bake-off-in-full)
-- [Appendix B: Plain-word glossary](#appendix-b-plain-word-glossary)
+10. [What did not work](#10-what-did-not-work)
+11. [Limitations and honest caveats](#11-limitations-and-honest-caveats)
+12. [Next week, or with a bigger GPU](#12-next-week-or-with-a-bigger-gpu)
+13. [How to reproduce](#13-how-to-reproduce)
+14. [Resources cited](#14-resources-cited)
 
 ---
 
@@ -51,7 +48,7 @@ Three small models (Qwen3-1.7B, Gemma-3-1b-it, SmolLM2-1.7B-Instruct) were fine-
 - **Fine-tuning is what makes these models usable.** Untrained, they often do not even return valid JSON (Gemma: 99.9% of answers invalid with no examples). After training, 0.2–1.9% are invalid.
 - **Qwen3-1.7B is best on every check:** validation (2,000 sentences) 0.740 vs Gemma 0.718 vs SmolLM2 0.684; test 0.799 vs 0.770 vs 0.737. The order never changed.
 - **Organisations (`ORG`) are the hardest type** for every model (see section 8).
-- **Final model:** `TO FILL` (see section 9: Qwen3-1.7B is recommended; the pre-written rule, taken literally, says Gemma).
+- **Final model: Qwen3-1.7B** (test F1 0.799). This departs from the rule written before the run, which taken literally says Gemma; section 9 gives the reasons.
 - For scale: the published IndicNER encoder reaches about 83 F1 on this test set when trained on about 1 million rows, and annotators agree with each other at about 94 F1. These small models used 3% of the training rows.
 
 ### 1.1 The project in four steps
@@ -95,7 +92,9 @@ Each adapter repo also holds `metrics.json` (training and validation loss per st
 |---|---|---|
 | Train | 985,787 | Projected automatically from English (noisy) |
 | Validation | 13,460 | Projected automatically (noisy) |
-| Test | 867 (864 with at least one entity) | Annotated and corrected by humans |
+| Test | 867 (864 non-empty; 3 rows have no tokens) | Annotated and corrected by humans |
+
+**Dataset card against the data.** The [dataset card](https://huggingface.co/datasets/ai4bharat/naamapadam) lists **437** Hindi test rows; the data has **867** (864 with words, 3 empty). Its train (985,787) and validation (13,460) counts match. The card's own note says its split table is "to be updated". Its usage snippet, `load_dataset('ai4bharat/naamapadam')`, fails on `datasets` 5.x because script loading is no longer supported, so this project reads the raw zip.
 
 Consequence: **validation scores are lower than test scores** for the same model, because the validation answers themselves contain mistakes. Compare models within one split, never across.
 
@@ -118,7 +117,7 @@ Code: `src/data_prep.py`, `src/data_rules.py`, `src/data_analysis.py`. Output: `
 | − overlap with validation | −1,875 | exact + letters-only match |
 | − near-duplicates | −59,420 | |
 | **Pool `none`** | **924,445** | cleaned, no label rules |
-| − rows dropped by noise rules | −19,201 | `long_span_typed` 17,861; `title_only_PER` 1,377 |
+| − rows dropped by noise rules | −19,201 | `long_span_typed` 17,861; `title_only_PER` 1,377 (37 rows hit both) |
 | **Pool `rules`** | **905,244** | cleaned and rule-filtered; training rows come from here |
 | `validation_clean` | 13,088 | 13,460 − 359 overlapping test − 13 duplicates |
 
@@ -126,6 +125,16 @@ Code: `src/data_prep.py`, `src/data_rules.py`, `src/data_analysis.py`. Output: `
 
 - **DROP** the row if an entity is implausibly long for its type (`PER` over 5 words, `ORG` over 8, `LOC` over 7), or if the only "person" is a title such as "श्री".
 - **FIX** (keep the row, repair the label): strip an honorific from the front of a name (12,060 rows); set a pronoun or adverb wrongly tagged as an entity back to "not an entity" (2,372 rows).
+
+**Real examples of the label errors** (from the training split):
+
+| Error | Sentence id and wrong label | What happens |
+|---|---|---|
+| **Name far too long** | `train-840550`: "जम्मू - कश्मीर में विधानसभा होगी जबकि लद्दाख" tagged one `LOC` | row dropped |
+| **Title tagged as a person** | `train-46915`: "राष्ट्रपति" (president) tagged `PER` | row dropped |
+| **Honorific inside a name** | `train-74261`: "श्री कपिल सिब्बल" tagged `PER` | "श्री" removed |
+| **Pronoun tagged as a person** | `train-320113`: "उन्होंने" (they) tagged `PER` | label removed |
+| **Not caught by any rule** | `train-205165`: "कौशल विकास केंद्र" (skill development centre) tagged `PER` | stays in training |
 
 **Step 4. Seeded samples** (fixed random seed, so they can be rebuilt exactly):
 
@@ -136,6 +145,8 @@ Code: `src/data_prep.py`, `src/data_rules.py`, `src/data_analysis.py`. Output: `
 | `train_none_30k.jsonl` | 30,000 | Planned ablation: no rules (not run) |
 | `train_loss_candidates_40k.jsonl` | 40,000 | Planned ablation: keep lowest-loss rows (not run) |
 
+**Why 30,000 rows.** It is what fits the free GPU budget: one run on 30,000 rows took 3 to 4 hours per model, and three models were compared. Using all 905,244 rows would take about 30 times as long.
+
 **Published data.** The three files that were actually used (`train_pilot_5k`, `train_rules_30k`, `validation_clean`) are on Hugging Face with a dataset card: [`ntirth005/naamapadam-hi-ner`](https://huggingface.co/datasets/ntirth005/naamapadam-hi-ner). The test split is not included. The two ablation files (`train_none_30k`, `train_loss_candidates_40k`) can be rebuilt locally but were not published, because those experiments were not run.
 
 > **Disclosure.** The rule thresholds (length caps, honorific stripping, which rules to reject as over-eager) were partly informed by **aggregate statistics** of the human-labelled test split. No test sentence is used in training, in choosing a checkpoint, or in choosing a model.
@@ -144,7 +155,32 @@ Code: `src/data_prep.py`, `src/data_rules.py`, `src/data_analysis.py`. Output: `
 
 ## 4. Models considered (bake-off)
 
-Seven open models under 2 billion parameters were tried **without any training** on 300 validation sentences: once with only the instruction (zero-shot) and once with 6 hand-written examples (few-shot). Full table, prompt and tokenizer notes are in [Appendix A](#appendix-a-model-bake-off-in-full).
+Seven open models under 2 billion parameters were tried **without any training** on 300 validation sentences: once with only the instruction (zero-shot) and once with 6 hand-written examples (few-shot). Full table, prompt and tokenizer notes are in [`docs/BAKEOFF.md`](docs/BAKEOFF.md).
+
+**The prompt, step by step.**
+
+*Step 1: the instruction* (system prompt), given to every model:
+
+```text
+You are a named entity recognition system for Hindi. Find every person (PER), organisation (ORG) and location (LOC) in the sentence. Copy each entity's text exactly as it appears in the sentence, with the same spacing. Reply with only a JSON object of the form {"entities": [{"text": "...", "type": "PER|ORG|LOC"}]} and nothing else. If the sentence has no entities reply {"entities": []}.
+```
+
+*Step 2, zero-shot:* the instruction, then the sentence.
+
+*Step 3, few-shot:* the instruction, then these 6 hand-written examples as earlier question and answer turns, then the sentence. Each answer was given as JSON in the required format.
+
+| # | Example sentence | Answer |
+|---|---|---|
+| 1 | प्रधानमंत्री नरेंद्र मोदी ने सोमवार को दिल्ली में नई योजना की घोषणा की । | नरेंद्र मोदी `PER`, दिल्ली `LOC` |
+| 2 | टाटा मोटर्स ने पुणे में अपना नया संयंत्र शुरू किया । | टाटा मोटर्स `ORG`, पुणे `LOC` |
+| 3 | इस बार बारिश के कारण फसल को काफी नुकसान हुआ है । | none |
+| 4 | रिज़र्व बैंक ऑफ इंडिया की रिपोर्ट के अनुसार महंगाई दर घटी है । | रिज़र्व बैंक ऑफ इंडिया `ORG` |
+| 5 | यह ट्रेन जयपुर से अहमदाबाद तक जाती है । | जयपुर `LOC`, अहमदाबाद `LOC` |
+| 6 | सचिन तेंदुलकर का जन्म मुंबई में हुआ था । | सचिन तेंदुलकर `PER`, मुंबई `LOC` |
+
+The same instruction was later used for training and for all scoring. The examples were written by hand because examples picked from the training data had wrong labels.
+
+**Results.**
 
 | Model | Params | Zero-shot F1 | Few-shot F1 | Invalid JSON (few-shot) | Hindi tokens per word |
 |---|---|---|---|---|---|
@@ -162,6 +198,8 @@ Seven open models under 2 billion parameters were tried **without any training**
 
 *Source: `results/bakeoff_result.csv` is the summary table this notebook writes (`/kaggle/working/bakeoff/summary.csv`), kept in the repo; the per-model answers stay in the Kaggle output and were not downloaded.*
 
+**Licences.** All three allow research use: `Qwen/Qwen3-1.7B` (Apache-2.0), `google/gemma-3-1b-it` (Gemma licence; its terms of use apply) and `HuggingFaceTB/SmolLM2-1.7B-Instruct` (Apache-2.0). The final model is `Qwen/Qwen3-1.7B`, with 1.72B unique parameters (the Hub page shows 2.03B because it counts the shared input and output embedding twice).
+
 ---
 
 ## 5. Method: how the models were trained
@@ -173,20 +211,22 @@ Code: `src/train_lora.py`, `src/hindi_ner.py`. Everything ran on Kaggle (2 × T4
 | Setting | Value | Meaning |
 |---|---|---|
 | Method | LoRA (PEFT) | train small adapters, freeze the base |
-| Where | `target_modules="all-linear"` | every linear layer in attention and the feed-forward blocks |
-| Rank `r` | 16 | adapter size (bigger = more capacity) |
-| `lora_alpha` | 32 | scales adapter strength (scale = alpha / r = 2) |
-| `lora_dropout` | 0.05 | randomly ignores 5% of adapter inputs while training, to reduce overfitting |
-| Epochs | 1 | one pass over the 30,000 rows |
-| Batch | 4 per step × 4 accumulation = 16 | 30,000 / 16 ≈ **1,875 optimizer steps** |
+| Where | `target_modules="all-linear"` (from a paper) | every linear layer in attention and the feed-forward blocks |
+| Rank `r` | 16 (our choice; 64 tried in the pilot, no reliable gain) | adapter size (bigger = more capacity) |
+| `lora_alpha` | 32 (2 × rank, from a paper) | scales adapter strength (scale = alpha / r = 2) |
+| `lora_dropout` | 0.05 (our choice; 0.1 tried in the pilot, no reliable gain) | randomly ignores 5% of adapter inputs while training, to reduce overfitting |
+| Epochs | 1 (our choice, GPU budget) | one pass over the 30,000 rows |
+| Batch | 4 per step × 4 accumulation = 16 (paper advises small to medium; 8 tried in the pilot, not adopted) | 30,000 / 16 ≈ **1,875 optimizer steps** |
 | Learning rate | 5e-4 (picked in the pilot) | step size |
-| Schedule | cosine decay, 3% warm-up | rises for the first 3% of steps, then falls smoothly |
+| Schedule | cosine decay, 3% warm-up (our choice) | rises for the first 3% of steps, then falls smoothly |
 | `max_len` | 1024 tokens | 512 cut 8–9% of entities for Qwen's tokenizer (see below) |
 | Optimizer | AdamW (Hugging Face Trainer default; the fused kernel on torch 2.8 or newer), betas 0.9 / 0.999, epsilon 1e-8, **weight decay 0**, gradient clipping 1.0 | **not set in the code**; values checked against the `transformers` 5.27.1 source |
 | Seed | 0 | |
 | Checkpoints | evaluated every 200 steps (50 in the pilot); best by validation loss kept | |
 | Precision | fp16 for Qwen and SmolLM2; **fp32 for Gemma** | fp16 overflows on Gemma 3; fp32 makes it slower |
 | Gradient checkpointing | on | saves GPU memory |
+
+**Where these values come from** (shown in brackets above). "Our choice" means we set the value before the first training run; it is not from a paper and is not a tuned optimum. "From a paper" means Biderman et al., [*LoRA Learns Less and Forgets Less*](https://arxiv.org/html/2405.09673). The advice on batch size, and the reason learning rate got the grid search, come from Lee et al., [*Learning Rate Matters*](https://arxiv.org/html/2602.04998). The pilot runs are in section 6.1.
 
 **Answer-only loss.** The model sees `system prompt + sentence + JSON answer`, but the loss is computed **only on the JSON answer tokens**. Prompt tokens are masked (`-100`), so the model is not rewarded for copying the prompt.
 
@@ -243,7 +283,7 @@ Reading: nearly every change is inside the ±0.03 noise of 300 sentences, and th
 
 Pilot training time for the default run (5,000 rows): Qwen 34.5 min, Gemma 49.9 min, SmolLM2 35.3 min.
 
-**Not tried (left at defaults on purpose, to keep the project simple):** more than one epoch, a different optimizer, weight decay, a different learning-rate schedule. See section 10.
+**Not tried (left at defaults on purpose, to keep the project simple):** more than one epoch, a different optimizer, weight decay, a different learning-rate schedule. See section 11.
 
 ### 6.2 Step C: final training on 30,000 rows (`notebooks/06_three_models_30k.ipynb`)
 
@@ -293,7 +333,7 @@ On 300 sentences Qwen and Gemma looked tied (0.701 vs 0.705). That turned out to
 Reading, with its limits:
 - **Never overfit.** Validation loss fell at every check for all three models, and the best checkpoint was the **last one** (step 1,875) in every run. Within one epoch there was no sign the models memorised the training rows.
 - **The curve flattens at the end, but that does not prove it converged.** Between step 1,600 and the end, validation loss moved by only 0.0005 (Qwen), 0.0008 (Gemma) and 0.0006 (SmolLM2). Part of this is by design: the cosine schedule reduces the learning rate to near zero at the end, so any run flattens there. Earlier the curve was still dropping clearly (for example Qwen 0.0595 at step 1,000 to 0.0531 at step 1,600).
-- **So the honest conclusion:** one epoch did not overfit, and a longer run with a restarted schedule could still gain something, but this data cannot say how much. That is why "more epochs or more rows" is listed as untested in section 10.
+- **So the honest conclusion:** one epoch did not overfit, and a longer run with a restarted schedule could still gain something, but this data cannot say how much. That is why "more epochs or more rows" is listed as untested in section 11.
 - **Loss levels are not comparable between models** (different tokenizers split the same text into different numbers of pieces), so Gemma's higher loss does not mean it is worse; compare the shape, not the height.
 - **Trainable LoRA parameters:** Qwen3-1.7B 17,432,576 (1.00% of the model), Gemma-3-1b 13,045,760 (1.29%), SmolLM2-1.7B 18,087,936 (1.05%).
 
@@ -320,7 +360,7 @@ Code: `src/hindi_ner.py`, `src/eval_adapter.py`; tests: `tests/test_scorer.py`.
 - **Invalid JSON = empty prediction.** The answer is parsed strictly; a broken answer finds nothing.
 - **Micro precision, recall, F1** over all entities in the split (precision = share of predictions that are right; recall = share of gold entities found; F1 = their harmonic mean).
 - **95% intervals** come from bootstrapping over sentences (resampling the sentence list 2,000 times). **Differences between two systems** use a paired bootstrap on the same sentences, which is tighter than comparing two separate intervals.
-- **Test-set discipline (a rule set by the project owner).** The test set was never used to pick a model, a setting or a checkpoint, and each system was scored once on it. Choosing used validation only; test numbers are reported.
+- **Test-set discipline.** The test set was never used to pick a model, a setting or a checkpoint, and each system was scored once on it. Choosing used validation only; test numbers are reported.
 
 ---
 
@@ -360,7 +400,21 @@ Every interval excludes zero, on both sets. Qwen > Gemma > SmolLM2 is a real ord
 
 *Source: `results/raw/kaggle_nb07/runs/eval/*.validation.json` and `*.test.json` (Kaggle output of notebook 07).*
 
-Organisations are hardest everywhere. Typical causes (not yet checked in an error analysis): organisation names are long and ambiguous, and the same word can be a place or an organisation.
+**Precision (P) and recall (R) behind the test F1 scores:**
+
+| Model | PER P | PER R | ORG P | ORG R | LOC P | LOC R |
+|---|---|---|---|---|---|---|
+| Qwen3-1.7B | 0.799 | 0.842 | 0.700 | 0.794 | 0.799 | 0.842 |
+| Gemma-3-1b-it | 0.790 | 0.839 | 0.636 | 0.731 | 0.789 | 0.796 |
+| SmolLM2-1.7B | 0.780 | 0.777 | 0.618 | 0.701 | 0.738 | 0.777 |
+
+*Source: the `strict` scores in `results/raw/kaggle_nb07/runs/eval/*.test.json`; the same columns for validation are in `results/all_results.csv`.*
+
+In 8 of the 9 model-and-type cells recall is above precision (the one exception is SmolLM2 on people, 0.780 against 0.777): the models find most real names but also add extra ones. The gap is largest for organisations (Qwen finds 79% of them, but only 70% of what it marks as an organisation is right).
+
+![Precision and recall by entity type on the test set](results/figures/fig9_precision_recall_by_type.svg)
+
+Organisations are hardest everywhere. Causes found in the error analysis (section 8.6): organisation names are long and ambiguous, and the same word can be a place or an organisation.
 
 ### 8.3 Untrained vs fine-tuned (test, 864 sentences)
 
@@ -379,6 +433,25 @@ Organisations are hardest everywhere. Typical causes (not yet checked in an erro
 | SmolLM2-1.7B | +0.611 (+0.581, +0.640) | +0.527 (+0.499, +0.557) |
 
 *Source: `results/raw/kaggle_nb08/runs/eval_base/*.test.json` (Kaggle output of notebook 08); gains in `results/paired_differences.csv`.*
+
+**Baseline against fine-tuned, by type and overall:**
+
+| Model | Type | Untrained, no examples P / R / F1 | Untrained, 6 examples P / R / F1 | **Fine-tuned** P / R / F1 (95% interval of F1) |
+|---|---|---|---|---|
+| Qwen3-1.7B | PER | 0.595 / 0.320 / 0.416 | 0.705 / 0.600 / 0.648 | **0.799 / 0.842 / 0.820** (0.776–0.861) |
+| Qwen3-1.7B | ORG | 0.642 / 0.232 / 0.341 | 0.688 / 0.373 / 0.484 | **0.700 / 0.794 / 0.744** (0.707–0.779) |
+| Qwen3-1.7B | LOC | 0.291 / 0.347 / 0.316 | 0.378 / 0.564 / 0.452 | **0.799 / 0.842 / 0.820** (0.784–0.852) |
+| Qwen3-1.7B | overall | 0.436 / 0.305 / 0.359 | 0.542 / 0.527 / 0.534 | **0.771 / 0.829 / 0.799** (0.775–0.821) |
+| Gemma-3-1b-it | PER | 0.000 / 0.000 / 0.000 | 0.515 / 0.451 / 0.481 | **0.790 / 0.839 / 0.814** (0.778–0.846) |
+| Gemma-3-1b-it | ORG | 0.000 / 0.000 / 0.000 | 0.427 / 0.280 / 0.338 | **0.636 / 0.731 / 0.680** (0.638–0.721) |
+| Gemma-3-1b-it | LOC | 0.000 / 0.000 / 0.000 | 0.478 / 0.305 / 0.372 | **0.789 / 0.796 / 0.793** (0.758–0.824) |
+| Gemma-3-1b-it | overall | 0.000 / 0.000 / 0.000 | 0.484 / 0.358 / 0.411 | **0.745 / 0.796 / 0.770** (0.746–0.792) |
+| SmolLM2-1.7B | PER | 0.158 / 0.125 / 0.140 | 0.220 / 0.203 / 0.211 | **0.780 / 0.777 / 0.779** (0.736–0.821) |
+| SmolLM2-1.7B | ORG | 0.065 / 0.133 / 0.088 | 0.117 / 0.270 / 0.163 | **0.618 / 0.701 / 0.657** (0.616–0.697) |
+| SmolLM2-1.7B | LOC | 0.149 / 0.169 / 0.159 | 0.316 / 0.257 / 0.284 | **0.738 / 0.777 / 0.757** (0.720–0.791) |
+| SmolLM2-1.7B | overall | 0.114 / 0.142 / 0.126 | 0.188 / 0.238 / 0.210 | **0.719 / 0.756 / 0.737** (0.711–0.763) |
+
+In every model and type, the lower end of the fine-tuned interval is above the upper end of both untrained intervals, so the gain is larger than the sampling noise. Intervals of the untrained systems and precision and recall for all three are in `results/test_by_type.csv`, built by `tools/report_extras.py`.
 
 ### 8.4 Invalid JSON
 
@@ -410,40 +483,176 @@ Part of the F1 gain is simply learning the output format; the rest is learning t
 
 Gemma answers fastest but trains slowest (fp32). Speeds are from one Kaggle run and will differ on other hardware.
 
+**Cost on the whole test split** (864 non-empty sentences, one T4):
+
+| Model | Tokens per test sentence | Tokens per word | Inference time, fine-tuned | Untrained, 6 examples |
+|---|---|---|---|---|
+| Qwen3-1.7B | 102.7 | 4.46 | 581 s | 738 s |
+| Gemma-3-1b-it | 29.0 | 1.26 | 391 s | 464 s |
+| SmolLM2-1.7B | 121.9 | 5.3 | 518 s | 1324 s |
+
+*Source: `results/test_cost.csv`, built by `tools/report_extras.py`. Tokens are counted for the sentence alone, without the prompt. Times are from notebook 08.*
+
+### 8.6 Error analysis (test set)
+
+Every real name and every name in an answer was put into one outcome by `tools/error_analysis.py`. The causes below come from reading a seeded sample of each model's mistakes, listed in `results/error_examples_<model>.md`. The full write-up with sentence ids is in `docs/ERROR_ANALYSIS.md`. The counts cover every error; the causes are a reading of the sample, not a count.
+
+![Kinds of mistake on the test set](results/figures/fig10_error_kinds.svg)
+
+*Source: `results/error_analysis.csv`, built by `tools/error_analysis.py` from `results/raw/kaggle_nb07/runs/eval/*.test.json`.*
+
+**All three models side by side:**
+
+| Test set, 1,929 real names | Qwen3-1.7B | Gemma-3-1b-it | SmolLM2-1.7B |
+|---|---|---|---|
+| Right | 1,599 | 1,536 | 1,459 |
+| Wrong edges (too long, too short, shifted) | 159 | 177 | 183 |
+| Missed completely | 96 | 154 | 147 |
+| Lost to an invalid answer | 38 | 25 | 80 |
+| Right words, wrong type | 37 | 37 | 60 |
+| **Real names not found exactly** | **330** | **393** | **470** |
+| Invented extra names | 280 | 313 | 326 |
+| Edges: too long / too short / shifted | 74 / 81 / 4 | 76 / 76 / 25 | 103 / 71 / 9 |
+| Invalid answers (of 864) | 2 | 16 | 6 |
+| Why the answers are invalid | cut off at the length limit | stray "жений" or "**" before the answer | cut off at the length limit |
+
+#### Qwen3-1.7B (final model)
+
+Read: 42 of its 610 mistakes.
+
+- **Wrong edges (159):** 74 too long, 81 too short, 4 shifted. Titles kept or dropped ("पंडित मनीष शर्मा" answered as "मनीष शर्मा", [`test-826`](results/error_examples_qwen3-1.7b.md#test-826); "टीआई दिनेश सिंह राठौर", [`test-652`](results/error_examples_qwen3-1.7b.md#test-652)); bracketed abbreviations dropped ("भारतीय जनता पार्टी ( भाजपा )", [`test-536`](results/error_examples_qwen3-1.7b.md#test-536)); hyphenated names split ("पीएमएल - एन", [`test-461`](results/error_examples_qwen3-1.7b.md#test-461); "जम्मू - कश्मीर", [`test-296`](results/error_examples_qwen3-1.7b.md#test-296)); "X सरकार" phrases ([`test-848`](results/error_examples_qwen3-1.7b.md#test-848), [`test-213`](results/error_examples_qwen3-1.7b.md#test-213), [`test-594`](results/error_examples_qwen3-1.7b.md#test-594)).
+- **Missed names (96):** A repeated name listed once ("विराट", [`test-566`](results/error_examples_qwen3-1.7b.md#test-566); "विधान परिषद", [`test-149`](results/error_examples_qwen3-1.7b.md#test-149); 21 names over the whole test split); long or rare organisation names ([`test-795`](results/error_examples_qwen3-1.7b.md#test-795), [`test-457`](results/error_examples_qwen3-1.7b.md#test-457)); some ordinary names ("चुनाव आयोग", [`test-450`](results/error_examples_qwen3-1.7b.md#test-450)).
+- **Invalid answers (38 names lost):** 2 answers. Both are 19-name lists ([`test-552`](results/error_examples_qwen3-1.7b.md#test-552), [`test-226`](results/error_examples_qwen3-1.7b.md#test-226)) cut off mid-name at the 384-new-token limit of the scoring code.
+- **Wrong type (37):** Words whose label depends on context ("दिल्ली", [`test-766`](results/error_examples_qwen3-1.7b.md#test-766); "टीम इंडिया", [`test-656`](results/error_examples_qwen3-1.7b.md#test-656); "राष्ट्रपति भवन", [`test-689`](results/error_examples_qwen3-1.7b.md#test-689)); village names read as people ("भोसरी", [`test-674`](results/error_examples_qwen3-1.7b.md#test-674); "मालगो", [`test-48`](results/error_examples_qwen3-1.7b.md#test-48)).
+- **Invented names (280):** Common words treated as names ("प्रकृति", [`test-742`](results/error_examples_qwen3-1.7b.md#test-742); "परिषद", [`test-114`](results/error_examples_qwen3-1.7b.md#test-114)); places the gold does not list ("पानीपत", [`test-514`](results/error_examples_qwen3-1.7b.md#test-514)); object and film names ("कोहिनूर", [`test-819`](results/error_examples_qwen3-1.7b.md#test-819); "वूल्वरिन", [`test-180`](results/error_examples_qwen3-1.7b.md#test-180)).
+
+#### Gemma-3-1b-it
+
+Read: 48 of its 706 mistakes.
+
+- **Wrong edges (177):** 76 too long, 76 too short, 25 shifted. Extra words in front ("राजस्थान स्कूल शिक्षा परिषद्", [`test-753`](results/error_examples_gemma-3-1b-it.md#test-753); "दक्षिण दिल्ली", [`test-420`](results/error_examples_gemma-3-1b-it.md#test-420)); bracketed abbreviations dropped ([`test-536`](results/error_examples_gemma-3-1b-it.md#test-536)); hyphenated names split ("लेह - लद्दाख", [`test-303`](results/error_examples_gemma-3-1b-it.md#test-303)); "X सरकार" phrases ([`test-620`](results/error_examples_gemma-3-1b-it.md#test-620), [`test-767`](results/error_examples_gemma-3-1b-it.md#test-767), [`test-213`](results/error_examples_gemma-3-1b-it.md#test-213)); two names joined ([`test-597`](results/error_examples_gemma-3-1b-it.md#test-597)).
+- **Missed names (154):** Organisations ("यूरोपीय मुद्रा कोष", [`test-164`](results/error_examples_gemma-3-1b-it.md#test-164); "मनोदर्पण", [`test-111`](results/error_examples_gemma-3-1b-it.md#test-111); [`test-519`](results/error_examples_gemma-3-1b-it.md#test-519)); repeated names ("रिलायंस", [`test-534`](results/error_examples_gemma-3-1b-it.md#test-534); "आईपीएल", [`test-656`](results/error_examples_gemma-3-1b-it.md#test-656); 22 names over the whole test split). Gemma misses the most names of the three.
+- **Invalid answers (25 names lost):** 16 answers. 15 start with a stray Cyrillic fragment ("жений") and 1 with "**". In 10 of them a usable JSON follows ([`test-151`](results/error_examples_gemma-3-1b-it.md#test-151), [`test-513`](results/error_examples_gemma-3-1b-it.md#test-513), [`test-801`](results/error_examples_gemma-3-1b-it.md#test-801)); in the others the model continues the sentence ([`test-30`](results/error_examples_gemma-3-1b-it.md#test-30), [`test-732`](results/error_examples_gemma-3-1b-it.md#test-732)). The cause is not known. Lenient scoring would give F1 0.773 instead of 0.770; the reported score stays strict.
+- **Wrong type (37):** Places read as people ("राजसमंद", [`test-609`](results/error_examples_gemma-3-1b-it.md#test-609); "गाजियाबाद", [`test-396`](results/error_examples_gemma-3-1b-it.md#test-396); "प्योंगयांग", [`test-699`](results/error_examples_gemma-3-1b-it.md#test-699)); organisations read as places ([`test-679`](results/error_examples_gemma-3-1b-it.md#test-679), [`test-101`](results/error_examples_gemma-3-1b-it.md#test-101)); "दिल्ली" ([`test-766`](results/error_examples_gemma-3-1b-it.md#test-766)).
+- **Invented names (313):** Extra place and organisation names ("चीन", [`test-861`](results/error_examples_gemma-3-1b-it.md#test-861); "मेक्सिको", [`test-771`](results/error_examples_gemma-3-1b-it.md#test-771); "कश्मीर पुलिस", [`test-696`](results/error_examples_gemma-3-1b-it.md#test-696)); common words or events treated as names ("सदर", [`test-664`](results/error_examples_gemma-3-1b-it.md#test-664); "मकर संक्रांति", [`test-742`](results/error_examples_gemma-3-1b-it.md#test-742)).
+
+#### SmolLM2-1.7B-Instruct
+
+Read: 46 of its 796 mistakes.
+
+- **Wrong edges (183):** 103 too long, 71 too short, 9 shifted: names run long more often than with the other two. Neighbouring words pulled in ("सीओ सदर इरफान नासिर खान", [`test-664`](results/error_examples_smollm2-1.7b-instruct.md#test-664); "हुसैनाबाद एसडीपीओ", [`test-456`](results/error_examples_smollm2-1.7b-instruct.md#test-456); "पूर्वी गोदावरी जिला पुलिस", [`test-71`](results/error_examples_smollm2-1.7b-instruct.md#test-71)); two names joined ([`test-109`](results/error_examples_smollm2-1.7b-instruct.md#test-109)); words dropped ("सीता मन्दिर" answered as "सीता", [`test-738`](results/error_examples_smollm2-1.7b-instruct.md#test-738); "सविता ( पुनिया )", [`test-613`](results/error_examples_smollm2-1.7b-instruct.md#test-613)).
+- **Missed names (147):** Organisations ("सेवायन ट्रस्ट", [`test-116`](results/error_examples_smollm2-1.7b-instruct.md#test-116); [`test-164`](results/error_examples_smollm2-1.7b-instruct.md#test-164)); places ("कर्पूरी चौक", [`test-546`](results/error_examples_smollm2-1.7b-instruct.md#test-546); "सेंट पीटर्सबर्ग", [`test-861`](results/error_examples_smollm2-1.7b-instruct.md#test-861)); 25 names lost to repeats over the whole test split.
+- **Invalid answers (80 names lost):** 6 answers, all cut off mid-JSON. Five are long name lists of 10 to 19 names ([`test-552`](results/error_examples_smollm2-1.7b-instruct.md#test-552), [`test-226`](results/error_examples_smollm2-1.7b-instruct.md#test-226), [`test-327`](results/error_examples_smollm2-1.7b-instruct.md#test-327)); one ([`test-92`](results/error_examples_smollm2-1.7b-instruct.md#test-92)) has only 3 real names but kept generating entries. They cost the most names of the three.
+- **Wrong type (60):** The most of the three. Organisations read as people ("हिजबुल मुजाहिदीन", [`test-760`](results/error_examples_smollm2-1.7b-instruct.md#test-760); "हेराल्ड सन", [`test-457`](results/error_examples_smollm2-1.7b-instruct.md#test-457)); places read as organisations or people ("आयरलैंड", [`test-440`](results/error_examples_smollm2-1.7b-instruct.md#test-440); "मोरक्को", [`test-503`](results/error_examples_smollm2-1.7b-instruct.md#test-503)).
+- **Invented names (326):** A title read as an organisation ("सलाम - ए - इश्क", [`test-200`](results/error_examples_smollm2-1.7b-instruct.md#test-200)); the bracketed abbreviation listed separately ("भाजपा", [`test-536`](results/error_examples_smollm2-1.7b-instruct.md#test-536)); common words treated as names ("शिक्षा क्षेत्र", [`test-821`](results/error_examples_smollm2-1.7b-instruct.md#test-821); "करवाचौथ", [`test-742`](results/error_examples_smollm2-1.7b-instruct.md#test-742); "ईशान कोण", [`test-670`](results/error_examples_smollm2-1.7b-instruct.md#test-670)).
+
+#### Possible fixes
+
+| Problem | Fix |
+|---|---|
+| Wrong edges | One consistent rule for titles, brackets and hyphens in the labels. The test labels themselves are not fully consistent, so part of this cannot be trained away |
+| Missed names | Check that training answers list every mention; more data or training, especially for organisations |
+| Cut-off answers (Qwen, SmolLM2) | Raise the 384-token limit and rescore (needs a Kaggle rerun). For Qwen, F1 would rise from 0.799 to at most about 0.810 |
+| Stray token before the answer (Gemma) | Force the answer to begin with `{` (constrained decoding) |
+| Wrong type | Little; part of it is ambiguity in the labels |
+| Invented names | A human recheck of the test labels, since some extras are names the gold left out |
+
+Limits: only samples were read, by one reader, with the same number per kind; a kind not mentioned for a model was not seen in its sample.
+
+### 8.7 Ablation: training-set size (5,000 against 30,000 rows)
+
+The choice tested: how many rows to train on. Model, prompt, LoRA settings, learning rate and number of epochs are the same.
+
+| Model | 5,000 rows | 30,000 rows | Change |
+|---|---|---|---|
+| Qwen3-1.7B | 0.676 | 0.701 | +0.025 |
+| Gemma-3-1b | 0.649 | 0.705 | +0.056 |
+| SmolLM2-1.7B | 0.544 | 0.650 | +0.106 |
+
+F1 on the same 300 validation sentences. The noise on 300 sentences is about ±0.03, so the gain for SmolLM2 and Gemma is clear and the gain for Qwen is **within the noise**.
+
+Limits of this ablation:
+- It was scored on validation (machine-made labels), **not on the test split**.
+- The two row samples were drawn independently (183 rows are in both), so the 5,000 are not a subset of the 30,000.
+- One epoch means the 30,000-row run also took about six times as many training steps, so size and steps are not separated.
+- One seed each.
+
+The ablation on cleaned against uncleaned data was planned and not run.
+
 > All numbers above are collected in `results/all_results.csv`; the figures are built from it by `tools/make_graphs.py` and `tools/export_figures.js`. An interactive version (hover for exact values) is `results/graphs.html`.
 
 ---
 
 ## 9. Choosing the final model
 
-**Rule written down before the 2,000-sentence run:** choose Gemma-3-1b unless Qwen3-1.7B leads by **more than 0.03** F1 on validation. The 0.03 margin was set when the 300-sentence result looked like a tie (Qwen 0.701 vs Gemma 0.705), as a bar Qwen had to clear. Gemma was the default because it starts weakest at the task (0.000 untrained, almost never valid JSON), so it shows most clearly how much fine-tuning adds (project owner's stated preference).
+**Rule written down before the 2,000-sentence run:** choose Gemma-3-1b unless Qwen3-1.7B leads by **more than 0.03** F1 on validation. The 0.03 margin was set when the 300-sentence result looked like a tie (Qwen 0.701 vs Gemma 0.705), as a bar Qwen had to clear. Gemma was the default because it starts weakest at the task (0.000 untrained, almost never valid JSON), so it shows most clearly how much fine-tuning adds.
 
 **Outcome:** the validation lead is **0.022**. Taken literally, the rule says **Gemma**.
 
-**Why Qwen is still recommended:** the paired interval on that lead is 0.009–0.035, so Qwen is clearly ahead (not a tie); the test set ranks the two the same way (+0.029, interval 0.007–0.049); and Qwen also leads on every entity type. The 0.03 threshold was a judgement call made before seeing a tight interval.
+**Why Qwen was chosen anyway, from validation data:** the paired interval on the 0.022 lead is 0.009–0.035, so Qwen is consistently ahead (not a tie); it has higher precision (0.729 vs 0.705) and recall (0.752 vs 0.731), leads on every entity type, and gives fewer invalid answers (0.2% vs 1.7%); it also beat Gemma at all four pilot learning rates. The 0.03 threshold was a judgement call made before seeing a tight interval. The test set agrees (+0.029, interval 0.007–0.049), but it was not used to choose.
 
-**Final model: `TO FILL`** (Qwen3-1.7B recommended). If Qwen is chosen, the write-up should state plainly that this departs from the pre-written rule, and why.
+**What Gemma does better:** it answers faster (0.45 vs 0.67 seconds per sentence), and it gained more from fine-tuning.
 
-**Deliverable:** the chosen model's test predictions, `<run>.test.predictions.jsonl` (867 lines in original order). All three are already downloaded in `results/raw/kaggle_nb07/runs/eval/` (the same answers are in `kaggle_nb08/runs/eval_base/<model>.tuned.test.predictions.jsonl`); after the choice, the chosen one is copied to the repo root as `predictions.jsonl`.
+**Tokenizer cost, accepted.** Qwen needs 4.46 tokens per Hindi word against Gemma's 1.26, so its sequences are longer and it answers more slowly. It was still chosen because accuracy came first, and no training row was dropped at the 1024-token limit.
+
+**Final model: Qwen3-1.7B.** This is a departure from the pre-written rule, for the reasons above.
+
+**Deliverable:** the chosen model's test predictions, `<run>.test.predictions.jsonl` (867 lines in original order). All three are already downloaded in `results/raw/kaggle_nb07/runs/eval/` (the same answers are in `kaggle_nb08/runs/eval_base/<model>.tuned.test.predictions.jsonl`); Qwen's is copied to the repo root as [`predictions.jsonl`](predictions.jsonl).
 
 ---
 
-## 10. Limitations and honest caveats
+## 10. What did not work
+
+**Results that did not come out as hoped**
+- **Tuning beyond the learning rate gave nothing reliable.** A learning rate of 1e-3 did not beat 5e-4, and LoRA rank 64, batch 8 and dropout 0.1 stayed within the noise of a 300-sentence check. SmolLM2 with batch 8 gained 0.021, just past the 0.02 bar, at about 30% more time, so it was not used.
+- **SmolLM2 stayed last** on validation and test, for every entity type.
+- **Untrained models could not follow the format.** Gemma scored 0.000 with no examples because 99.9% of its answers were not valid JSON.
+- **A prediction was wrong.** Before the bake-off, a prediction drafted with the AI assistant (Claude Code) expected Qwen2.5-1.5B to lead the eligible models and Gemma to come last of four. Qwen2.5-1.5B came last of the tied group and Gemma tied second.
+- **Gemma's cheap Hindi tokenizer did not make it cheaper to train:** it needs fp32 and took the longest (230 minutes).
+
+**Problems that had to be fixed**
+- `load_dataset("ai4bharat/naamapadam", "hi")` fails on `datasets` 5.x, so the data is read from the raw zip.
+- A smoke test of the bake-off notebook found two bugs before any GPU time was used: numpy integers could not be saved as JSON, and the automatically picked few-shot examples had wrong labels.
+- On Kaggle, the preinstalled `torchao` clashed with PEFT; the setup cell now removes it.
+- Two parallel evaluation jobs unpacked the same zip file at once and one failed; the test split is now read straight from the zip.
+- A 512-token limit cut off long training rows; the limit is now 1024.
+
+**Limits found afterwards**
+- Some long answers were cut off by the 384-new-token generation limit (2 for Qwen, 6 for SmolLM2; section 8.6). The scores are reported as they are, without a rerun.
+
+---
+
+## 11. Limitations and honest caveats
 
 - **One run per model.** No second seed, so run-to-run variation is unmeasured. The intervals cover sentence sampling, not training randomness.
 - **One epoch on 30,000 of 905,244 rows (3.3%).** More data and more epochs probably help. The 5K → 30K gains (section 6.2) suggest the models were still improving; the loss curves (section 6.2) show no overfitting and a flattening end of the curve (partly caused by the learning rate falling to zero), so they cannot say how much more training would add.
-- **Optimizer and schedule left at defaults.** Epochs, optimizer, weight decay and scheduler were not searched. They should have been put to the project owner as explicit decisions; this is acknowledged.
+- **Optimizer and schedule left at defaults.** Epochs, optimizer, weight decay and scheduler were not searched.
 - **Coarse search.** Learning rate was tried at four values; other settings once each on 300 sentences (noise about ±0.03).
 - **Noisy validation labels.** Validation answers are machine-made, so absolute validation scores understate quality and cannot be compared with test scores.
 - **Small test set.** 864 sentences, 1,929 entities; intervals are about ±0.023.
 - **Rule thresholds saw test statistics** (section 3 disclosure), though never test sentences.
 - **Few-shot baseline uses 6 hand-written examples**, one fixed choice; another choice could move the untrained scores.
-- **No error analysis yet** (Stage 6): which ORG errors are boundary errors vs type errors is not examined.
+- **Error analysis read only samples** (section 8.6): 42 to 48 mistakes per model, by one reader; the counts cover every mistake.
 - **Planned but not run:** data ablation (rules vs none vs loss-filtered), second seed, continued training of the winner on more rows.
 
 ---
 
-## 11. How to reproduce
+## 12. Next week, or with a bigger GPU
+
+In order of what I think would help most:
+1. **Raise the generation limit and rescore.** It is cheap and fixes the two cut-off answers (at most about +0.01 F1).
+2. **Run a second seed** for the chosen model, so run-to-run variation is measured.
+3. **Train on much more data.** Only 30,000 of 905,244 rows (3.3%) were used, and F1 still rose from 5K to 30K. Scaling the 184 minutes linearly, one epoch on everything would take roughly 90 hours on a T4, so this needs a bigger GPU. A middle step is 100,000 to 200,000 rows.
+4. **Run the data ablation** that was planned (cleaning rules vs none vs loss filtering), to learn whether the cleaning helped.
+5. **Make the labels consistent** for titles, brackets, hyphenated names and repeated mentions, which are behind several of the errors in section 8.6.
+6. **Have a native Hindi reader check** a sample of test labels and of the error analysis.
+7. **Search what was left at defaults:** epochs, optimizer, weight decay and scheduler.
+
+A GPU with real bf16 support would also remove the need to run Gemma in fp32.
+
+---
+
+## 13. How to reproduce
 
 Run on Kaggle (T4 × 2). Notebooks are generated by `tools/make_train_nbs.py` and `tools/make_bakeoff_nb.py` and contain the `src/` code inside them, so each one is self-contained.
 
@@ -456,227 +665,52 @@ Run on Kaggle (T4 × 2). Notebooks are generated by `tools/make_train_nbs.py` an
 | 5 | `notebooks/07_evaluate.ipynb` | 2,000-sentence validation and test for all three | 49.0 min (6 scorings, two at a time on two T4 GPUs) |
 | 6 | `notebooks/08_baseline_vs_tuned.ipynb` | untrained (no examples, 6 examples) vs fine-tuned on test | about 60 min |
 
-Notes:
-- Adapters are pushed to private Hugging Face repos `ntirth005/<run_name>` by default; `RUN_PREFIX` changes the names.
-- The setup cell uninstalls `torchao` if present (Kaggle's version 0.10 breaks PEFT ≥ 0.19).
-- Notebooks `notebooks/archive/04_*` and `05_*` belong to an older plan (stages 4 and 5 in section 14) and are kept for reference only.
-- Local checks: `python3 tests/test_scorer.py && python3 tests/test_rules.py` (each prints PASSED).
-- Install the packages: `pip install -e ".[all]"` (or `".[data]"` or `".[train]"` for one group; the base install is enough to rebuild the tables and figures). Dependencies are declared in `pyproject.toml`.
-- **Rebuild every table and figure from the raw outputs** (no number is typed in by hand):
-  1. `python3 tools/fetch_raw.py` downloads the `metrics.json` of all 24 runs from Hugging Face (public repos) and checks the Kaggle files. From Kaggle only the small scored files are needed, not the adapters or checkpoints: download `runs/eval/` of notebook 07 into `results/raw/kaggle_nb07/` and `runs/eval_base/` of notebook 08 into `results/raw/kaggle_nb08/` by hand (the script lists any missing file). Everything goes to `results/raw/`, which is git-ignored.
-  2. `python3 tools/make_results_csv.py` builds `results/all_results.csv`, `results/paired_differences.csv` and `results/loss_curves.csv`. Confidence intervals and paired differences are recomputed from the per-sentence counts with the same code the notebooks used. It writes nothing unless every source file is present.
-  3. `python3 tools/make_graphs.py && node tools/export_figures.js` builds `results/graphs.html` and `results/figures/*.svg`.
+**Total GPU time:** **26.3 GPU-hours** for the 24 training runs (`total_gpu_seconds` in each `metrics.json`), plus roughly 5 for the scoring notebooks, all on Kaggle Tesla T4. Failed or repeated sessions are not counted.
 
-### Where each file comes from
+### Reproduce the test score from the published adapter
 
-| File or folder | Where it comes from | Used for |
-|---|---|---|
-| `data/processed/*.jsonl`, `stats.json` | generated locally from the raw archive by `src/data_prep.py` | training and validation data (section 3) |
-| `results/stage1_data_analysis.txt` | generated by `src/data_analysis.py` | section 3 |
-| `results/bakeoff_result.csv` | Kaggle, notebook 01 summary table, kept in the repo | section 4, Appendix A, bake-off rows of `all_results.csv` |
-| `results/pilot_summary.csv` | Kaggle, notebook 03 output, kept in the repo | section 6.1 (cross-check of the Hugging Face numbers) |
-| `results/raw/<run>.metrics.json` (24 files) | **downloaded** from Hugging Face by `tools/fetch_raw.py` | sections 5, 6.1, 6.2; figures 5, 7, 8 |
-| `results/raw/kaggle_nb07/runs/eval/*.validation.json`, `*.test.json` | **downloaded** from the Kaggle output of notebook 07 | sections 8.1, 8.2, 9; figures 2, 3 |
-| `results/raw/kaggle_nb08/runs/eval_base/*.test.json` | **downloaded** from the Kaggle output of notebook 08 | sections 8.3 to 8.5; figures 1, 4, 6 |
-| `*.test.predictions.jsonl` (in both Kaggle folders) | **downloaded**, same outputs | the hand-in predictions file |
-| `results/raw/kaggle_nb0*/*.log` | **downloaded**, notebook logs | run times in the table above |
-| `results/all_results.csv`, `paired_differences.csv`, `loss_curves.csv` | **generated** by `tools/make_results_csv.py` from the files above | every table and figure |
-| `results/graphs.html`, `results/figures/*.svg` | **generated** by `tools/make_graphs.py` and `tools/export_figures.js` | the figures in this README |
+On a machine with a GPU (the published numbers used a Kaggle T4):
 
-Only the small scored files are needed from Kaggle (about 12 MB), never the adapters or checkpoints in the same output. With the Kaggle command-line tool logged in, `kaggle kernels output naumisharanyatirth/<notebook name> -p results/raw/kaggle_nb07 --file-pattern '\.(validation|test)\.json$|\.predictions\.jsonl$'` fetches exactly those files (the same with the notebook 08 name and `kaggle_nb08`); otherwise download them by hand from the notebook's Output tab. Nothing is needed from notebooks 03 and 06 beyond the Hugging Face files, because each `metrics.json` already holds their scores and loss curves.
-
----
-
-## 12. Repository layout
-
-- `src/hindi_ner.py` — shared prompt builder, chat-template settings, BIO-to-JSON conversion, strict/lenient parser, micro-F1 scorer, batched greedy generation, bootstrap CIs.
-- `src/data_analysis.py` — Stage 1 audit of the raw archive.
-- `src/data_rules.py` — heuristic `DROP` and `FIX` rules for projected label noise.
-- `src/data_prep.py` — builds leak-free, deduplicated JSONL splits under `data/processed/`.
-- `src/publish_dataset.py` — writes `data/processed/README.md` and uploads the splits to the Hugging Face Hub.
-- `src/bakeoff.py` — zero-shot and few-shot evaluation for one base model.
-- `src/train_lora.py` — single-GPU LoRA training, validation scoring, small-loss filtering.
-- `src/eval_adapter.py` — larger-validation and test scoring of an adapter or an untrained model; bootstrap and paired bootstrap.
-- `src/gpu_pool.py`, `src/run_job.py` — local multi-GPU job queue (one job per GPU, so batches are not silently doubled).
-- `tools/make_bakeoff_nb.py`, `tools/make_train_nbs.py` — generate the self-contained Kaggle notebooks.
-- `tools/fetch_raw.py`, `tools/make_results_csv.py`, `tools/make_graphs.py`, `tools/export_figures.js` — download the raw run outputs, merge all scores into `results/all_results.csv` (plus paired differences and loss curves) and draw the figures.
-- `pyproject.toml` — project metadata, dependencies (base, `data`, `train`).
-- `results/` — `all_results.csv`, `pilot_summary.csv` (the 12 learning-rate runs), `paired_differences.csv`, `loss_curves.csv`, `raw/` (downloaded run outputs, git-ignored), `graphs.html` (interactive), `figures/*.svg` (used in this README), `bakeoff_result.csv`, `stage1_data_analysis.txt`.
-- `docs/LAB_NOTEBOOK.md` — dated decisions, predictions and results as they happened; `docs/RESEARCH_BRIEF.md` — the original plan.
-- `tests/test_rules.py`, `tests/test_scorer.py` — unit tests for the noise rules, JSON parser and scorer.
-
----
-
-## 13. Reference points
-
-| Reference | F1 on this test set | Note |
-|---|---|---|
-| IndicNER encoder (published) | about 83 | trained on about 1M rows, full data |
-| Annotator agreement | about 94 | rough ceiling |
-| **This project, best (Qwen3-1.7B)** | **79.9** | 30,000 rows, 1 epoch, generative JSON |
-
-The comparison is indicative only: different model type, different training amount, and the exact-match scoring details may differ.
-
----
-
-## 14. Project status
-
-| Stage | Description | Status | Key files |
-|---|---|---|---|
-| **0** | Hardware checks, `<2B` eligibility, precision policy | Done | `docs/LAB_NOTEBOOK.md`, `docs/RESEARCH_BRIEF.md` |
-| **1** | Raw zip check, leakage audit, noise rules | Done | `src/data_analysis.py`, `src/data_rules.py`, `results/stage1_data_analysis.txt` |
-| **2** | 7-model bake-off | Done | `src/bakeoff.py`, `notebooks/01_model_bakeoff.ipynb`, `results/bakeoff_result.csv` |
-| **2b** | Leak-free JSONL splits built; training pipeline smoke-tested | Done | `src/data_prep.py`, `data/processed/stats.json` |
-| **3** | LoRA pilot on 5K rows (learning rate, rank, batch, dropout) | Done | `notebooks/03_pilot.ipynb`, `src/train_lora.py` |
-| **3b** | 30K training of 3 models; 2,000-sentence validation; test scoring | Done: Qwen3-1.7B 0.799, Gemma 0.770, SmolLM2 0.737 | `notebooks/06_*`, `notebooks/07_*`, `src/eval_adapter.py` |
-| **3c** | Untrained vs fine-tuned on test | Done | `notebooks/08_baseline_vs_tuned.ipynb` |
-| **4** | Data ablation (rules vs none vs loss-filtered) | Not run | `notebooks/archive/05_ablation.ipynb` |
-| **5** | Second seed for the winner | Not run | `notebooks/archive/04_train_main.ipynb` |
-| **6** | Error analysis | Test scores done; error analysis not done | `docs/LAB_NOTEBOOK.md` |
-
----
-
-## Appendix A: Model bake-off in full
-
-The Stage 2 bake-off (`notebooks/01_model_bakeoff.ipynb`, `src/bakeoff.py`) evaluates 7 `<2B`-parameter base models on a fixed, leak-free sample of **`300` validation sentences** (`N_EVAL = 300`, `SEED = 0`, excluding any sentence present in `test` and deduplicated). Every model runs under the exact same prompt, few-shot demonstrations, tokenization pipeline, and strict exact-match scorer.
-
-### A.1 Exact system prompt (`src/hindi_ner.py`)
-
-```text
-You are a named entity recognition system for Hindi. Find every person (PER), organisation (ORG) and location (LOC) in the sentence. Copy each entity's text exactly as it appears in the sentence, with the same spacing. Reply with only a JSON object of the form {"entities": [{"text": "...", "type": "PER|ORG|LOC"}]} and nothing else. If the sentence has no entities reply {"entities": []}.
+```bash
+git clone https://github.com/ntirth005/hindi-ner-llm && cd hindi-ner-llm
+pip install -e ".[all]"
+pip uninstall -y torchao                               # only if installed (Kaggle): it breaks PEFT
+python3 tools/reproduce_test.py                          # final model: Qwen3-1.7B + its adapter
+python3 tools/reproduce_test.py --untrained --examples   # baseline: the base model with 6 examples
 ```
 
-### A.2 Exact few-shot Demonstrations (`HAND_SHOTS`, `SHOT_MODE = "hand"`)
+It downloads the base model, the adapter [`ntirth005/full30k-qwen3-1.7b-lr0.0005`](https://huggingface.co/ntirth005/full30k-qwen3-1.7b-lr0.0005) and the test split, then writes scores and `*.test.predictions.jsonl` to `results/reproduced/`. Expected: strict F1 **0.799** fine-tuned, 0.534 for the 6-example baseline. `--model gemma-3-1b-it` or `--model smollm2-1.7b-instruct` scores the other two (0.770, 0.737). Small differences are possible on other hardware.
 
-Every model is evaluated in both `"zero"` (0-shot) and `"few"` (6-shot) modes via `hindi_ner.build_messages(sentence, shots)`. Originally, `pick_shots()` sampled 5 examples from the training split, but machine-projected training rows proved too noisy (e.g., a city tagged `ORG`, repeated `PER`), so 6 hand-written clean Hindi examples mirroring the dataset's space-separated punctuation style are prepended as alternating `user` and `assistant` turns:
-
-1. **User:**
-   ```text
-   प्रधानमंत्री नरेंद्र मोदी ने सोमवार को दिल्ली में नई योजना की घोषणा की ।
-   ```
-   **Assistant:**
-   ```json
-   {"entities": [{"text": "नरेंद्र मोदी", "type": "PER"}, {"text": "दिल्ली", "type": "LOC"}]}
-   ```
-
-2. **User:**
-   ```text
-   टाटा मोटर्स ने पुणे में अपना नया संयंत्र शुरू किया ।
-   ```
-   **Assistant:**
-   ```json
-   {"entities": [{"text": "टाटा मोटर्स", "type": "ORG"}, {"text": "पुणे", "type": "LOC"}]}
-   ```
-
-3. **User:**
-   ```text
-   इस बार बारिश के कारण फसल को काफी नुकसान हुआ है ।
-   ```
-   **Assistant:**
-   ```json
-   {"entities": []}
-   ```
-
-4. **User:**
-   ```text
-   रिज़र्व बैंक ऑफ इंडिया की रिपोर्ट के अनुसार महंगाई दर घटी है ।
-   ```
-   **Assistant:**
-   ```json
-   {"entities": [{"text": "रिज़र्व बैंक ऑफ इंडिया", "type": "ORG"}]}
-   ```
-
-5. **User:**
-   ```text
-   यह ट्रेन जयपुर से अहमदाबाद तक जाती है ।
-   ```
-   **Assistant:**
-   ```json
-   {"entities": [{"text": "जयपुर", "type": "LOC"}, {"text": "अहमदाबाद", "type": "LOC"}]}
-   ```
-
-6. **User:**
-   ```text
-   सचिन तेंदुलकर का जन्म मुंबई में हुआ था ।
-   ```
-   **Assistant:**
-   ```json
-   {"entities": [{"text": "सचिन तेंदुलकर", "type": "PER"}, {"text": "मुंबई", "type": "LOC"}]}
-   ```
-
-### A.3 Shared tokenization & Chat-Template State (Identical Across All Models)
-
-Although each model brings its own pretrained `AutoTokenizer` vocabulary, the **entire tokenization and formatting pipeline** in `src/hindi_ner.py` (`load_model`, `generate_batch`, `token_stats`) is identical for every model:
-
-- **Input sentence representation:** Pre-tokenized dataset word lists are joined by single spaces (`" ".join(tokens)`), keeping punctuation separated by spaces.
-- **Pad token fallback:** `if tok.pad_token is None: tok.pad_token = tok.eos_token` (required for models such as Llama 3.2 that omit a default pad token).
-- **Padding side:** `tok.padding_side = "left"` is set in `load_model()` and explicitly re-enforced inside `generate_batch()` (decoder-only batched generation requires left padding, whereas `Collator` right-pads during LoRA training).
-- **Chat template rendering (`CHAT_KW`):** Prompts are formatted as strings via:
-  ```python
-  tok.apply_chat_template(
-      msgs,
-      tokenize=False,
-      add_generation_prompt=True,
-      enable_thinking=False,
-      date_string="26 Jul 2024",
-  )
-  ```
-  - `enable_thinking=False` prevents Qwen3 models from generating `<think>` reasoning blocks before the JSON.
-  - `date_string="26 Jul 2024"` pins the system-prompt date that Llama 3.2's chat template otherwise injects dynamically from the current date.
-  - Tokenizers whose chat templates do not use a keyword ignore it.
-- **Batch tokenization without duplicate special tokens:** Prompts are sorted by character length to minimize padding overhead and encoded with:
-  ```python
-  tok(batch_texts, return_tensors="pt", padding=True, add_special_tokens=False)
-  ```
-  `add_special_tokens=False` avoids duplicating BOS/control tokens already inserted by `apply_chat_template`.
-- **Decoding & generation:** Batched greedy decoding (`do_sample=False`, `max_new_tokens=384`, `batch_size=16` with automatic halving on CUDA OOM), slicing off `enc["input_ids"].shape[1]` prefix tokens and decoding with `skip_special_tokens=True`.
-- **Tokenizer cost measurement (`token_stats`):** Computes `tok_per_sent` and `tok_per_word` on the raw evaluation sentences using `tok(s, add_special_tokens=False)["input_ids"]`.
-
-### A.4 Bake-off results (`results/bakeoff_result.csv`)
-
-Scored with strict exact match on `(NFC + whitespace-normalized text, type)` using per-sentence multiset matching; invalid JSON counts as an empty prediction (`[]`).
-
-| Model | Params (Unique) | Dtype | Tok/word | Zero F1 | Few F1 | Few PER / ORG / LOC | Invalid % | s/sent | Peak GB |
-|---|---|---|---|---|---|---|---|---|---|
-| `Qwen/Qwen3-1.7B` | 1.72B | float16 | 4.51 | 0.276 | **0.507** | 0.605 / 0.436 / 0.486 | 10.3% | 0.90 | 5.9 |
-| `google/gemma-3-1b-it` | 1.00B | float32 | **1.28** | 0.000 | 0.391 | 0.476 / 0.343 / 0.351 | 32.0% | 0.51 | 5.2 |
-| `Qwen/Qwen3-0.6B` | 0.60B | float16 | 4.51 | 0.066 | 0.388 | 0.397 / 0.298 / 0.442 | 8.3% | 0.84 | 3.6 |
-| `meta-llama/Llama-3.2-1B-Instruct` | 1.24B | float16 | 2.61 | 0.155 | 0.383 | 0.514 / 0.316 / 0.335 | 10.3% | **0.45** | 3.6 |
-| `Qwen/Qwen2.5-1.5B-Instruct` | 1.54B | float16 | 4.51 | 0.195 | 0.378 | 0.450 / 0.327 / 0.360 | 6.7% | 0.81 | 4.5 |
-| `HuggingFaceTB/SmolLM2-1.7B-Instruct` | 1.71B | float16 | 5.34 | 0.152 | 0.228 | 0.245 / 0.175 / 0.288 | 30.3% | 1.41 | 8.0 |
-| `LiquidAI/LFM2-1.2B` | 1.17B | float16 | 6.05 | 0.008 | 0.052 | 0.048 / 0.056 / 0.052 | 76.0% | 0.74 | 3.9 |
-
-**Key bake-off findings:**
-- `Qwen3-1.7B` leads by `~0.12` F1 (its `2.03B` Hub parameter figure double-counts tied input/output embeddings; unique weights are `1.72B`).
-- Tokenizer efficiency did not predict base F1: `gemma-3-1b-it` had by far the cheapest Hindi tokenizer (`1.28` tokens/word) but suffered `32.0%` invalid JSON (`0.000` zero-shot), which fine-tuning directly addresses (note: Gemma 3 runs in `fp32` due to `fp16` overflow on T4/P100).
-- `ORG` was the hardest entity type across all models.
+**More detail** (setup notes, rebuilding every table and figure, where each file comes from, and rerunning the notebooks with your own accounts): [`docs/REPRODUCE.md`](docs/REPRODUCE.md).
 
 ---
 
-## Appendix B: Plain-word glossary
+## 14. Resources cited
 
-| Term | Meaning |
-|---|---|
-| **NER** | Named entity recognition: finding names of people, organisations and places in text. |
-| **PER / ORG / LOC** | Person, organisation, location. |
-| **F1** | One score from 0 to 1 combining precision and recall. 1 = perfect. |
-| **Strict / exact match** | A prediction is right only if text and type are both identical to the gold answer. |
-| **Zero-shot / few-shot** | Asking an untrained model with only the instruction / with a few worked examples in the prompt. |
-| **Fine-tuning** | Training a model further on task examples so it does the task by default. |
-| **LoRA** | Fine-tuning that trains only small added matrices and freezes the original model. |
-| **Rank (r), alpha** | Size of the LoRA matrices, and a multiplier on their effect (strength = alpha / r). |
-| **Dropout** | Randomly switching off some values during training to reduce memorising. |
-| **Epoch** | One full pass over the training rows. |
-| **Batch / accumulation** | Rows processed per update; accumulation adds up several small batches before one update. |
-| **Learning rate** | How big each update step is. Too high is unstable, too low is slow. |
-| **Loss** | The training error number; lower is better. Validation loss is the same on rows not trained on. |
-| **Loss mask** | Telling training to ignore the prompt and learn only from the answer tokens. |
-| **Checkpoint** | A saved copy of the adapter during training; the best by validation loss is kept. |
-| **Validation set** | Rows used to compare and choose settings. |
-| **Test set** | Rows used only once at the end to report the final score. |
-| **Leakage** | The same sentence appearing in both training and test, which inflates scores. |
-| **Bootstrap interval (95% CI)** | Range obtained by re-sampling sentences many times; wider means less certain. |
-| **Paired bootstrap** | Same re-sampling applied to two systems on the same sentences, to test their difference. |
-| **Invalid JSON** | An answer that cannot be parsed in the required shape; scored as "found nothing". |
-| **fp16 / fp32** | Half- and full-precision numbers. fp16 is faster but Gemma 3 overflows in it. |
-| **Token** | A piece of text the model reads; Hindi can take many tokens per word depending on the tokenizer. |
+**Data and task**
+- Mhaske et al., [*Naamapadam: A Large-Scale Named Entity Annotated Data for Indic Languages*](https://ar5iv.labs.arxiv.org/html/2212.10168), ACL 2023.
+
+**Noisy labels**
+- Ding et al., [*Towards DS-NER: Unveiling and Addressing Latent Noise in Distant Annotations*](https://arxiv.org/html/2505.12454v1).
+- Si et al., [*Improving the Robustness of Distantly-Supervised NER* (CENSOR)](https://arxiv.org/html/2311.08010v3).
+- Northcutt et al., [*Confident Learning*](https://arxiv.org/abs/1911.00068).
+- Arpit et al., [*A Closer Look at Memorization in Deep Networks*](https://arxiv.org/abs/1706.05394).
+
+**Generative NER, LoRA and models**
+- [*Assessment of Generative Named Entity Recognition in the Era of LLMs*](https://arxiv.org/html/2601.17898).
+- [*Rethinking Negative Instances for Generative NER* (GNER)](https://arxiv.org/html/2402.16602v2).
+- Biderman et al., [*LoRA Learns Less and Forgets Less*](https://arxiv.org/html/2405.09673).
+- Lee et al., [*Learning Rate Matters: Vanilla LoRA May Suffice for LLM Fine-tuning*](https://arxiv.org/html/2602.04998).
+- [Hugging Face PEFT LoRA guide](https://huggingface.co/docs/peft/developer_guides/lora).
+- [Llama-3.2-1B-Instruct model card](https://huggingface.co/meta-llama/Llama-3.2-1B-Instruct), [Qwen3 technical report](https://arxiv.org/html/2505.09388v1), [Gemma 3 technical report](https://arxiv.org/html/2503.19786).
+- [*Benchmarking Hindi LLMs*](https://arxiv.org/html/2508.19831v1).
+
+**Scoring**
+- Berg-Kirkpatrick, Burkett and Klein, [*An Empirical Investigation of Statistical Significance in NLP*](https://aclanthology.org/D12-1091/), EMNLP 2012.
+
+Many of these were read only in part, or only as an abstract or search result; `docs/RESEARCH_BRIEF.md` marks which.
+
+**Tools**
+- Hugging Face `transformers`, `peft` and `datasets`, and the Hugging Face Hub for models and data.
+- Kaggle notebooks (2 x T4) for training and evaluation.
+- **Claude Code** (Anthropic), used as an AI coding assistant for code, notebooks, scripts, analysis and README text. The reported scores come from the saved result files.
