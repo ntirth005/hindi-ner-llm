@@ -31,7 +31,7 @@ The model reads one Hindi sentence and must answer only with JSON:
 
 ## 1. Summary and headline result
 
-Three small models (Qwen3-1.7B, Gemma-3-1b-it, SmolLM2-1.7B-Instruct) were fine-tuned with LoRA on **30,000** cleaned Hindi training sentences (1 epoch, one run each). Each was then scored on a **held-out test set** of 864 sentences with human-corrected labels. **A name counts as correct only if its text and its type both match exactly (strict F1).**
+Three small models (Qwen3-1.7B, Gemma-3-1b-it, SmolLM2-1.7B-Instruct) were fine-tuned with LoRA on **30,000** cleaned Hindi training sentences (1 epoch). The table is from the first training run (seed 0); Qwen and Gemma were later retrained with a second seed (below). Each was then scored on a **held-out test set** of 864 sentences with human-corrected labels. **A name counts as correct only if its text and its type both match exactly (strict F1).**
 
 | Model | No training, no examples | No training, 6 examples | **Fine-tuned** | Gain over 6 examples |
 |---|---|---|---|---|
@@ -46,12 +46,13 @@ Three small models (Qwen3-1.7B, Gemma-3-1b-it, SmolLM2-1.7B-Instruct) were fine-
 *Source: `results/raw/kaggle_nb08/runs/eval_base/*.test.json` (Kaggle output of notebook 08); intervals and gains recomputed by `tools/make_results_csv.py` (`results/all_results.csv`, `results/paired_differences.csv`).*
 
 - **Fine-tuning is what makes these models usable.** Untrained, they often do not even return valid JSON (Gemma: 99.9% of answers invalid with no examples). After training, 0.2–1.9% are invalid.
-- **Qwen3-1.7B is best on every check:** validation (2,000 sentences) 0.740 vs Gemma 0.718 vs SmolLM2 0.684; test 0.799 vs 0.770 vs 0.737. The order never changed.
+- **Qwen3-1.7B is best on every check:** validation (2,000 sentences) 0.740 vs Gemma 0.718 vs SmolLM2 0.684; test 0.799 vs 0.770 vs 0.737.
+- **A second training seed gave nearly the same scores** (Qwen and Gemma only): test F1 0.795 and 0.773. Qwen stayed ahead, but by less: the seed-1 test interval for Gemma minus Qwen just includes zero (section 8.1).
 - **Organisations (`ORG`) are the hardest type** for every model (see section 8).
 - **Final model: Qwen3-1.7B** (test F1 0.799). This departs from the rule written before the run, which taken literally says Gemma; section 9 gives the reasons.
 - For scale: the published IndicNER encoder reaches about 83 F1 on this test set when trained on about 1 million rows, and annotators agree with each other at about 94 F1. These small models used 3% of the training rows.
 
-### 1.1 The project in four steps
+### 1.1 The project in five steps
 
 | Step | What was done | Training rows | Models | Scored on | Main result | Kaggle notebook | Saved on Hugging Face |
 |---|---|---|---|---|---|---|---|
@@ -59,6 +60,7 @@ Three small models (Qwen3-1.7B, Gemma-3-1b-it, SmolLM2-1.7B-Instruct) were fine-
 | **B. Pilot / grid search** (section 6.1) | Learning rate (4 values), then rank, batch, dropout | 5,000 | 3 | 300 validation | lr **5e-4** best for all three; other settings within noise | [`03_pilot`](https://www.kaggle.com/code/naumisharanyatirth/hindi-ner-03-lora-pilot-grid-search) | `pilot-*` adapters |
 | **C. Final training** (section 6.2) | One run per model at the best settings | 30,000 | 3 | 300 validation | 0.701 / 0.705 / 0.650 (Qwen / Gemma / SmolLM2) | [`06_three_models_30k`](https://www.kaggle.com/code/naumisharanyatirth/hindi-ner-06-train-3-models-on-30k) | `full30k-*` adapters (**the final models**) |
 | **D. Evaluation** (sections 6.3–6.4) | Bigger validation, test, untrained baselines | none (scoring only) | 3 | 2,000 validation, 864 test | Test F1 0.799 / 0.770 / 0.737 | [`07_evaluate`](https://www.kaggle.com/code/naumisharanyatirth/hindi-ner-07-larger-validation-and-test), [`08_baseline_vs_tuned`](https://www.kaggle.com/code/naumisharanyatirth/hindi-ner-08-untrained-vs-fine-tuned) | reads the `full30k-*` adapters |
+| **E. Second seed** (section 8.1) | Qwen and Gemma retrained with training seed 1, then scored | 30,000 | 2 | 2,000 validation, 864 test | Test F1 0.795 / 0.773 (Qwen / Gemma) | [`09_second_seed`](https://www.kaggle.com/code/naumisharanyatirth/hindi-ner-09-second-seed) | [`seed1-qwen3-1.7b`](https://huggingface.co/ntirth005/seed1-qwen3-1.7b-lr0.0005), [`seed1-gemma-3-1b-it`](https://huggingface.co/ntirth005/seed1-gemma-3-1b-it-lr0.0005) |
 
 ### 1.2 Links
 
@@ -71,6 +73,7 @@ All three final adapters and all 21 pilot adapters (12 learning-rate runs, 9 ran
 | Kaggle: 30K training of three models (`06_three_models_30k`) | [Hindi NER 06 - Train 3 models on 30K](https://www.kaggle.com/code/naumisharanyatirth/hindi-ner-06-train-3-models-on-30k) |
 | Kaggle: larger validation and test (`07_evaluate`) | [Hindi NER 07 - Larger validation and test](https://www.kaggle.com/code/naumisharanyatirth/hindi-ner-07-larger-validation-and-test) |
 | Kaggle: untrained vs fine-tuned (`08_baseline_vs_tuned`) | [Hindi NER 08 - Untrained vs fine-tuned](https://www.kaggle.com/code/naumisharanyatirth/hindi-ner-08-untrained-vs-fine-tuned) |
+| Kaggle: second training seed (`09_second_seed`) | [Hindi NER 09 - Second seed](https://www.kaggle.com/code/naumisharanyatirth/hindi-ner-09-second-seed) |
 | Hugging Face: **Qwen3-1.7B final adapter** | [`ntirth005/full30k-qwen3-1.7b-lr0.0005`](https://huggingface.co/ntirth005/full30k-qwen3-1.7b-lr0.0005) |
 | Hugging Face: **Gemma-3-1b final adapter** | [`ntirth005/full30k-gemma-3-1b-it-lr0.0005`](https://huggingface.co/ntirth005/full30k-gemma-3-1b-it-lr0.0005) |
 | Hugging Face: **SmolLM2-1.7B final adapter** | [`ntirth005/full30k-smollm2-1.7b-instruct-lr0.0005`](https://huggingface.co/ntirth005/full30k-smollm2-1.7b-instruct-lr0.0005) |
@@ -386,7 +389,36 @@ Code: `src/hindi_ner.py`, `src/eval_adapter.py`; tests: `tests/test_scorer.py`.
 | SmolLM2 − Qwen | −0.056 (−0.066, −0.045) | −0.061 (−0.082, −0.041) |
 | SmolLM2 − Gemma | −0.033 (−0.048, −0.019) | −0.032 (−0.061, −0.005) |
 
-Every interval excludes zero, on both sets. Qwen > Gemma > SmolLM2 is a real ordering for this setup.
+Every interval excludes zero, on both sets. For these three trained adapters, Qwen > Gemma > SmolLM2 is not a result of which sentences were picked.
+
+#### Second training seed
+
+The intervals above cover which sentences were scored, not the randomness of training. So Qwen and Gemma were retrained with training seed 1 ([`09_second_seed`](https://www.kaggle.com/code/naumisharanyatirth/hindi-ner-09-second-seed)): same 30,000 rows, same settings and the same evaluation sentences. SmolLM2 was not retrained.
+
+| Model | Set | Seed | F1 (95% interval) | Precision | Recall | PER / ORG / LOC F1 | Invalid JSON |
+|---|---|---|---|---|---|---|---|
+| Qwen3-1.7B | Validation | 0 | 0.740 (0.724–0.755) | 0.729 | 0.752 | 0.790 / 0.633 / 0.796 | 0.2% |
+| Qwen3-1.7B | Validation | 1 | 0.738 (0.721–0.753) | 0.730 | 0.745 | 0.792 / 0.623 / 0.795 | 0.2% |
+| Gemma-3-1b-it | Validation | 0 | 0.718 (0.702–0.733) | 0.705 | 0.731 | 0.764 / 0.594 / 0.791 | 1.7% |
+| Gemma-3-1b-it | Validation | 1 | 0.720 (0.705–0.736) | 0.711 | 0.730 | 0.760 / 0.607 / 0.789 | 1.8% |
+| Qwen3-1.7B | Test | 0 | 0.799 (0.775–0.821) | 0.771 | 0.829 | 0.820 / 0.744 / 0.820 | 0.2% |
+| Qwen3-1.7B | Test | 1 | 0.795 (0.772–0.817) | 0.774 | 0.816 | 0.818 / 0.743 / 0.810 | 0.2% |
+| Gemma-3-1b-it | Test | 0 | 0.770 (0.746–0.792) | 0.745 | 0.796 | 0.814 / 0.680 / 0.793 | 1.9% |
+| Gemma-3-1b-it | Test | 1 | 0.773 (0.749–0.794) | 0.749 | 0.798 | 0.811 / 0.701 / 0.786 | 1.9% |
+
+| Gemma − Qwen | Validation | Test |
+|---|---|---|
+| Seed 0 | −0.022 (−0.035, −0.009) | −0.029 (−0.049, −0.007) |
+| Seed 1 | −0.017 (−0.030, −0.005) | −0.022 (−0.043, +0.0002) |
+
+![Seed 0 vs seed 1, F1 with 95% intervals](results/figures/fig11_second_seed.svg)
+
+*Source: `results/raw/kaggle_nb09/runs/eval_seed1/*.json` (Kaggle output of notebook 09, version 1), rows `fine-tuned-30k-seed1` in `results/all_results.csv` and `model comparison, seed 1` in `results/paired_differences.csv`.*
+
+- **Scores barely moved with the seed:** overall F1 changed by 0.004 or less for both models on both sets.
+- **Qwen stayed ahead in both seeds**, on validation and on test.
+- **The lead is smaller in seed 1.** On validation its interval still excludes zero. On test it reaches just past zero (+0.0002), so on the test set alone, seed 1 does not separate the two models.
+- Two seeds give a rough idea of run-to-run variation, not a full measure of it. The reported model and `predictions.jsonl` remain seed 0.
 
 ### 8.2 By entity type
 
@@ -597,6 +629,8 @@ The ablation on cleaned against uncleaned data was planned and not run.
 
 **Final model: Qwen3-1.7B.** This is a departure from the pre-written rule, for the reasons above.
 
+A second training seed, run after this choice, also put Qwen ahead, by 0.017 on validation (section 8.1).
+
 **Deliverable:** the chosen model's test predictions, `<run>.test.predictions.jsonl` (867 lines in original order). All three are already downloaded in `results/raw/kaggle_nb07/runs/eval/` (the same answers are in `kaggle_nb08/runs/eval_base/<model>.tuned.test.predictions.jsonl`); Qwen's is copied to the repo root as [`predictions.jsonl`](predictions.jsonl).
 
 ---
@@ -624,7 +658,7 @@ The ablation on cleaned against uncleaned data was planned and not run.
 
 ## 11. Limitations and honest caveats
 
-- **One run per model.** No second seed, so run-to-run variation is unmeasured. The intervals cover sentence sampling, not training randomness.
+- **Few seeds.** Qwen and Gemma were trained with two seeds, SmolLM2 and every pilot run with one. Two runs do not measure run-to-run variation well. The intervals cover sentence sampling, not training randomness.
 - **One epoch on 30,000 of 905,244 rows (3.3%).** More data and more epochs probably help. The 5K → 30K gains (section 6.2) suggest the models were still improving; the loss curves (section 6.2) show no overfitting and a flattening end of the curve (partly caused by the learning rate falling to zero), so they cannot say how much more training would add.
 - **Optimizer and schedule left at defaults.** Epochs, optimizer, weight decay and scheduler were not searched.
 - **Coarse search.** Learning rate was tried at four values; other settings once each on 300 sentences (noise about ±0.03).
@@ -633,7 +667,7 @@ The ablation on cleaned against uncleaned data was planned and not run.
 - **Rule thresholds saw test statistics** (section 3 disclosure), though never test sentences.
 - **Few-shot baseline uses 6 hand-written examples**, one fixed choice; another choice could move the untrained scores.
 - **Error analysis read only samples** (section 8.6): 42 to 48 mistakes per model, by one reader; the counts cover every mistake.
-- **Planned but not run:** data ablation (rules vs none vs loss-filtered), second seed, continued training of the winner on more rows.
+- **Planned but not run:** data ablation (rules vs none vs loss-filtered), continued training of the winner on more rows.
 
 ---
 
@@ -641,7 +675,7 @@ The ablation on cleaned against uncleaned data was planned and not run.
 
 In order of what I think would help most:
 1. **Raise the generation limit and rescore.** It is cheap and fixes the two cut-off answers (at most about +0.01 F1).
-2. **Run a second seed** for the chosen model, so run-to-run variation is measured.
+2. **Run more seeds** for Qwen and Gemma (three to five), to measure run-to-run variation and settle the size of Qwen's lead.
 3. **Train on much more data.** Only 30,000 of 905,244 rows (3.3%) were used, and F1 still rose from 5K to 30K. Scaling the 184 minutes linearly, one epoch on everything would take roughly 90 hours on a T4, so this needs a bigger GPU. A middle step is 100,000 to 200,000 rows.
 4. **Run the data ablation** that was planned (cleaning rules vs none vs loss filtering), to learn whether the cleaning helped.
 5. **Make the labels consistent** for titles, brackets, hyphenated names and repeated mentions, which are behind several of the errors in section 8.6.
@@ -654,7 +688,7 @@ A GPU with real bf16 support would also remove the need to run Gemma in fp32.
 
 ## 13. How to reproduce
 
-Run on Kaggle (T4 × 2). Notebooks are generated by `tools/make_train_nbs.py` and `tools/make_bakeoff_nb.py` and contain the `src/` code inside them, so each one is self-contained.
+Run on Kaggle (T4 × 2). Notebooks are generated by `tools/make_train_nbs.py`, `tools/make_bakeoff_nb.py` and `tools/make_seed_nb.py` and contain the `src/` code inside them, so each one is self-contained.
 
 | Order | Notebook | What it does | Approx. time |
 |---|---|---|---|
@@ -664,8 +698,9 @@ Run on Kaggle (T4 × 2). Notebooks are generated by `tools/make_train_nbs.py` an
 | 4 | `notebooks/06_three_models_30k.ipynb` | train 3 models on 30K rows; `RUN_PREFIX = "full30k"` | 184–230 min each, run in parallel on 2 GPUs |
 | 5 | `notebooks/07_evaluate.ipynb` | 2,000-sentence validation and test for all three | 49.0 min (6 scorings, two at a time on two T4 GPUs) |
 | 6 | `notebooks/08_baseline_vs_tuned.ipynb` | untrained (no examples, 6 examples) vs fine-tuned on test | about 60 min |
+| 7 | `notebooks/09_second_seed.ipynb` | retrain Qwen and Gemma with seed 1, then score both | 178 and 229 min of training in parallel, then about 35 min of scoring |
 
-**Total GPU time:** **26.3 GPU-hours** for the 24 training runs (`total_gpu_seconds` in each `metrics.json`), plus roughly 5 for the scoring notebooks, all on Kaggle Tesla T4. Failed or repeated sessions are not counted.
+**Total GPU time:** **33.2 GPU-hours** for the 26 training runs (`total_gpu_seconds` in each `metrics.json`), plus roughly 6 for scoring, all on Kaggle Tesla T4. Failed or repeated sessions are not counted.
 
 ### Reproduce the test score from the published adapter
 

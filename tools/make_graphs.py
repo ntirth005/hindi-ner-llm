@@ -78,13 +78,13 @@ function axes(yMin,yMax,ticks,fmt,ytitle){let s="";for(const t of ticks){const y
   s+=`<line class="axis" x1="${L}" x2="${W-R}" y1="${T+PH}" y2="${T+PH}"/>`;
   if(ytitle)s+=`<text class="ytitle" transform="translate(11 ${T+PH/2}) rotate(-90)" text-anchor="middle">${ytitle}</text>`;return s}
 const hit=(x,y,w,h,tip)=>`<rect class="hit" tabindex="0" x="${x}" y="${y}" width="${w}" height="${h}" data-tip="${esc(tip)}" aria-label="${esc(tip.replace(/<[^>]+>/g," "))}"/>`;
-const legend=()=>`<div class="legend">${MODELS.map(m=>`<span class="lg"><i style="background:${m.c}"></i>${m.name}</span>`).join("")}</div>`;
+const legend=(mods=MODELS)=>`<div class="legend">${mods.map(m=>`<span class="lg"><i style="background:${m.c}"></i>${m.name}</span>`).join("")}</div>`;
 function table(head,body){return `<details><summary>Show data as a table</summary><table><thead><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${body.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></details>`}
-function card(title,sub,svg,tbl){const d=document.createElement("section");d.className="card";
-  d.innerHTML=`<h2>${title}</h2><p class="sub">${sub}</p>${legend()}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">${svg}</svg>${tbl}`;document.getElementById("cards").appendChild(d)}
+function card(title,sub,svg,tbl,mods){const d=document.createElement("section");d.className="card";
+  d.innerHTML=`<h2>${title}</h2><p class="sub">${sub}</p>${legend(mods)}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">${svg}</svg>${tbl}`;document.getElementById("cards").appendChild(d)}
 
 // grouped columns: one group per category, one column per model
-function grouped(o){const n=o.groups.length,band=PW/n,bw=24,gap=8,cl=3*bw+2*gap,y=v=>T+PH*(1-v/o.yMax);
+function grouped(o){const n=o.groups.length,band=PW/n,bw=24,gap=8,k=o.groups[0].vals.length,cl=k*bw+(k-1)*gap,y=v=>T+PH*(1-v/o.yMax);
   let s=axes(0,o.yMax,o.ticks,o.tfmt||o.fmt,o.ytitle);
   o.groups.forEach((g,i)=>{const x0=L+band*i+(band-cl)/2;
     g.vals.forEach((v,j)=>{const x=x0+j*(bw+gap),h=PH*v/o.yMax,cx=x+bw/2;
@@ -197,6 +197,14 @@ function grouped(o){const n=o.groups.length,band=PW/n,bw=24,gap=8,cl=3*bw+2*gap,
   card("Most mistakes are wrong edges, missed names and invented names; wrong type is rare",`Test set, number of names in each kind of mistake (1,929 real names in total). Classes are counted separately, so the bars are not parts of one total.`,
     grouped({groups,yMax,ticks:Array.from({length:yMax/100+1},(_,i)=>i*100),ytitle:"Number of names",labelGroups:[0,1,2,3,4],fmt:v=>String(v)}),
     table(["Kind of mistake",...MODELS.map(m=>m.name)],groups.map(g=>[g.label,...g.vals])))})();
+
+// K. two training seeds (Qwen and Gemma only)
+(function(){const two=MODELS.slice(0,2),runs=[["validation-2000","fine-tuned-30k","Validation\nseed 0"],["validation-2000","fine-tuned-30k-seed1","Validation\nseed 1"],["test","fine-tuned-30k","Test\nseed 0"],["test","fine-tuned-30k-seed1","Test\nseed 1"]];
+  const groups=runs.map(([split,sys,label])=>{const rs=two.map(m=>find(m.name,sys,split));
+    return{label,vals:rs.map(r=>r.f1),lo:rs.map(r=>r.ci_lo),hi:rs.map(r=>r.ci_hi),tips:rs.map(r=>`<b>${r.model}</b><br>${label}<br>F1 ${f3(r.f1)}<br>95% interval ${f3(r.ci_lo)} to ${f3(r.ci_hi)}`)}});
+  card("Retraining with a second seed","Qwen and Gemma, F1 with 95% intervals over sentences. Same 30,000 rows, settings and evaluation sentences; only the training seed differs. SmolLM2 was not retrained.",
+    grouped({groups,yMax:1,ticks:[0,.2,.4,.6,.8,1],tfmt:v=>v.toFixed(1),ytitle:"F1",labelGroups:[0,1,2,3],fmt:f3}),
+    table(["Set and seed",...two.map(m=>m.name)],runs.map(([split,sys,label])=>[label,...two.map(m=>{const r=find(m.name,sys,split);return `${f3(r.f1)} (${f3(r.ci_lo)}-${f3(r.ci_hi)})`})])),two)})();
 
 // tooltip (mouse and keyboard)
 const tip=document.getElementById("tip");

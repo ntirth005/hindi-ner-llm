@@ -33,4 +33,5 @@
 | Pilot, learning rate | `lr-sweep-*` | `validation-300` |
 | Pilot, best learning rate and the rank / batch / dropout runs | `fine-tuned-5k*` | `validation-300` |
 | Trained on 30,000 rows | `fine-tuned-30k` | `validation-300`, `validation-2000`, `test` |
+| Second training seed | `fine-tuned-30k-seed1` | `validation-2000`, `test` |
 | Untrained comparison | `untrained-*` | `test` |

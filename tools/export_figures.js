@@ -12,7 +12,7 @@ global.document = { getElementById: stub, createElement: stub, addEventListener(
 global.innerWidth = 1000;
 new Function(js)();
 
-const names = ["fig1_untrained_vs_finetuned", "fig2_validation_vs_test", "fig3_f1_by_type", "fig4_invalid_answers", "fig5_more_data", "fig6_speed_vs_accuracy", "fig7_learning_rate", "fig8_loss_curves", "fig9_precision_recall_by_type", "fig10_error_kinds"];
+const names = ["fig1_untrained_vs_finetuned", "fig2_validation_vs_test", "fig3_f1_by_type", "fig4_invalid_answers", "fig5_more_data", "fig6_speed_vs_accuracy", "fig7_learning_rate", "fig8_loss_curves", "fig9_precision_recall_by_type", "fig10_error_kinds", "fig11_second_seed"];
 if (cards.length !== names.length) throw new Error(`expected ${names.length} charts, found ${cards.length}`);
 const models = [["Qwen3-1.7B", "var(--s1)"], ["Gemma-3-1b", "var(--s2)"], ["SmolLM2-1.7B", "var(--s3)"]];
 const css = `
@@ -32,7 +32,7 @@ cards.forEach((c, i) => {
   const W = +m[1], H = +m[2];
   const inner = m[3].replace(/<rect class="hit"[^>]*\/>/g, "");
   let legend = "", x = 52;
-  for (const [name, col] of models) {
+  for (const [name, col] of models.filter(([n]) => s.includes(`</i>${n}</span>`))) {
     legend += `<rect x="${x}" y="33" width="10" height="10" rx="3" style="fill:${col}"/><text class="lg" x="${x + 16}" y="42">${name}</text>`;
     x += 16 + name.length * 7 + 22;
   }

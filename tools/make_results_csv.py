@@ -9,6 +9,7 @@ Sources (all under results/raw/ unless noted):
   <run>.metrics.json   (Hugging Face)                pilot runs (notebook 03) and the three 30k runs (notebook 06): scores, loss curves, timings
   kaggle_nb07/**/<run>.<split>.json   (Kaggle)       2,000-sentence validation and test scores with per-sentence counts (notebook 07)
   kaggle_nb08/**/<model>.<system>.test.json (Kaggle) untrained vs fine-tuned on the test split (notebook 08)
+  kaggle_nb09/**/seed1-<model>.<split>.json  (Kaggle) Qwen and Gemma retrained with training seed 1 (notebook 09)
 Confidence intervals and paired differences are recomputed here from the per-sentence counts with the same functions the notebooks used
 (src/eval_adapter.py: 2,000 bootstrap resamples, seed 0). Scores are strict F1 (exact text and type).
 Nothing is written unless every source is present, so a half-built table can never replace a good one.
@@ -107,7 +108,7 @@ if not found:
 
 def ev(tag, split):
     if (tag, split) not in found:
-        sys.exit(f"missing the scored file for '{tag}' on '{split}' (output of notebook {'07' if tag.startswith('full30k') else '08'}).\nRun: python3 tools/fetch_raw.py")
+        sys.exit(f"missing the scored file for '{tag}' on '{split}' (output of notebook { {'full30k': '07', 'seed1': '09'}.get(tag.split('-')[0], '08')}).\nRun: python3 tools/fetch_raw.py")
     r = found[(tag, split)]
     return r, np.array(r["counts"])
 
@@ -140,6 +141,17 @@ for split in ("validation", "test"):
     for a, b in [("gemma-3-1b-it", "qwen3-1.7b"), ("smollm2-1.7b-instruct", "qwen3-1.7b"), ("smollm2-1.7b-instruct", "gemma-3-1b-it")]:
         d = E.paired_bootstrap(cms[a], cms[b])
         paired.append(dict(kind="model comparison", a=SHORT[a], b=SHORT[b], split=split, diff=round(d["diff"], 3), lo=round(d["lo"], 3), hi=round(d["hi"], 3)))
+
+# ---- notebook 09: Qwen and Gemma retrained with training seed 1, same rows and settings, same evaluation sentences -------------------
+for split, label in (("validation", "validation-2000"), ("test", "test")):
+    cms = {}
+    for m in ("qwen3-1.7b", "gemma-3-1b-it"):
+        r, cms[m] = ev(f"seed1-{m}-lr0.0005", split)
+        assert r["ids"] == ev(f"full30k-{m}-lr0.0005", split)[0]["ids"], f"{m} {split}: seed 0 and seed 1 were not scored on the same sentences"
+        eval_row("notebook 09", m, "fine-tuned-30k-seed1", label, r, cms[m])
+    d = E.paired_bootstrap(cms["gemma-3-1b-it"], cms["qwen3-1.7b"])
+    paired.append(dict(kind="model comparison, seed 1", a=SHORT["gemma-3-1b-it"], b=SHORT["qwen3-1.7b"], split=split,
+                       diff=round(d["diff"], 3), lo=round(d["lo"], 3), hi=round(d["hi"], 3)))
 
 # ---- loss curves of the three 30k runs ---------------------------------------------------------------------------------------------------
 loss = []
