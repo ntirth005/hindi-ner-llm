@@ -664,6 +664,7 @@ A second training seed, run after this choice, also put Qwen ahead, by 0.017 on 
 - **Coarse search.** Learning rate was tried at four values; other settings once each on 300 sentences (noise about ±0.03).
 - **Noisy validation labels.** Validation answers are machine-made, so absolute validation scores understate quality and cannot be compared with test scores.
 - **Small test set.** 864 sentences, 1,929 entities; intervals are about ±0.023.
+- **One test row is read wrongly.** Test row 224 has two tokens with trailing spaces, which shifts its gold labels in our loader (`src/eval_adapter.py`). Correcting it raises test F1 by about 0.001 (Qwen 0.7987 → 0.7997); no ranking changes. The reported numbers are not corrected.
 - **Rule thresholds saw test statistics** (section 3 disclosure), though never test sentences.
 - **Few-shot baseline uses 6 hand-written examples**, one fixed choice; another choice could move the untrained scores.
 - **Error analysis read only samples** (section 8.6): 42 to 48 mistakes per model, by one reader; the counts cover every mistake.

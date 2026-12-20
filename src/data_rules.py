@@ -5,8 +5,8 @@ DISCLOSURE: several thresholds below (type-specific max lengths, the honorific d
 decision to reject glued_postposition / short-sentence rules) were informed by AGGREGATE statistics
 of the hand-labelled test split (e.g. "no human-labelled PER entity is longer than 5 tokens").
 No test sentence is ever used for training or checkpoint selection, but these thresholds are
-test-informed and must be reported as such. They are checked against an independent human
-reference (validation sentences hand-labelled by the author) in a later stage.
+test-informed and must be reported as such. They have NOT been
+checked against an independent human reference.
 """
 import re
 
